@@ -1,2 +1,64 @@
 \subsection{Exercise 9 - Lab 2}
 
+\textbf{Mục tiêu \& Yêu cầu:}
+\begin{itemize}
+    \item Thêm một ma trận LED $8 \times 8$ (LED Matrix $8 \times 8$) vào sơ đồ nguyên lý mạch mô phỏng trên Proteus.
+    \item Kết nối các chân điều khiển của vi điều khiển STM32 với LED ma trận $8 \times 8$:
+    \begin{itemize}
+        \item Các chân kích hoạt cột (ENM0 -- ENM7) lần lượt kết nối với các chân GPIO của Port A: \texttt{PA2}, \texttt{PA3}, \texttt{PA10}, \texttt{PA11}, \texttt{PA12}, \texttt{PA13}, \texttt{PA14}, \texttt{PA15}.
+        \item Các chân dữ liệu hàng (ROW0 -- ROW7) lần lượt kết nối với các chân GPIO của Port B: từ \texttt{PB8} đến \texttt{PB15}.
+    \end{itemize}
+    \item Khởi tạo mảng \texttt{matrix\_buffer[8]} chứa mã bitmap $8$ byte biểu diễn một ký tự hiển thị trên ma trận (cụ thể hiển thị ký tự \texttt{'A'}).
+    \item Hiện thực hàm \texttt{updateLEDMatrix(int index)} để quét hiển thị ma trận theo từng cột:
+    \begin{itemize}
+        \item Tắt toàn bộ các chân kích hoạt cột trước khi chuyển đổi nhằm chống hiện tượng bóng mờ (ghosting).
+        \item Xuất dữ liệu hàng tương ứng từ \texttt{matrix\_buffer[index]} ra Port B (\texttt{PB8} -- \texttt{PB15}).
+        \item Kích hoạt chân chọn cột tương ứng với biến chỉ số \texttt{index} (từ $0$ đến $7$) lên mức cao.
+    \end{itemize}
+    \item Tích hợp quét LED ma trận vào hệ thống điều khiển đa tác vụ kết hợp Software Timer để quét ma trận liên tục với chu kỳ quét phù hợp, đảm bảo ký tự hiển thị rõ nét và không bị nhấp nháy.
+\end{itemize}
+
+\vspace{0.3cm}
+
+\textbf{Report 1: Sơ đồ nguyên lý (Schematic)}
+
+\begin{center}
+    \includegraphics[width=9cm]{Picture/lab2_ex9.png}\\[0.2cm]
+    {\small \textit{Hình 2.4: Sơ đồ mạch mô phỏng trên Proteus}}
+\end{center}
+
+\vspace{0.3cm}
+
+\textbf{Report 2: Mã nguồn}
+
+\begin{lstlisting}[language=C, breaklines=true, caption={Mã nguồn hàm updateLEDMatrix quét LED ma trận 8x8}]
+void updateLEDMatrix(int index){
+    // Tat toan bo cac cot truoc de tranh hien tuong bong mo
+    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_2|GPIO_PIN_3|GPIO_PIN_10|GPIO_PIN_11|
+                             GPIO_PIN_12|GPIO_PIN_13|GPIO_PIN_14|GPIO_PIN_15, GPIO_PIN_RESET);
+
+    // Xuat du lieu hang tuong ung voi cot hien tai ra Port B 
+    uint8_t data = matrix_buffer[index];
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, (data >> 0) & 0x01);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_9, (data >> 1) & 0x01);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, (data >> 2) & 0x01);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_11, (data >> 3) & 0x01);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_12, (data >> 4) & 0x01);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_13, (data >> 5) & 0x01);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_14, (data >> 6) & 0x01);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_15, (data >> 7) & 0x01);
+
+    // Kich hoat cot index tuong ung len muc 1
+    switch (index){
+        case 0: HAL_GPIO_WritePin(GPIOA, GPIO_PIN_2, GPIO_PIN_SET); break;
+        case 1: HAL_GPIO_WritePin(GPIOA, GPIO_PIN_3, GPIO_PIN_SET); break;
+        case 2: HAL_GPIO_WritePin(GPIOA, GPIO_PIN_10, GPIO_PIN_SET); break;
+        case 3: HAL_GPIO_WritePin(GPIOA, GPIO_PIN_11, GPIO_PIN_SET); break;
+        case 4: HAL_GPIO_WritePin(GPIOA, GPIO_PIN_12, GPIO_PIN_SET); break;
+        case 5: HAL_GPIO_WritePin(GPIOA, GPIO_PIN_13, GPIO_PIN_SET); break;
+        case 6: HAL_GPIO_WritePin(GPIOA, GPIO_PIN_14, GPIO_PIN_SET); break;
+        case 7: HAL_GPIO_WritePin(GPIOA, GPIO_PIN_15, GPIO_PIN_SET); break;
+        default: break;
+    }
+}
+\end{lstlisting}

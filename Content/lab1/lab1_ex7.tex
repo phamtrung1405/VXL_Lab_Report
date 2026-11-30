@@ -1,8 +1,19 @@
 \subsection{Exercise 7 - Lab 1}
-Yêu cầu: Hiện thực hàm clearAllClock() để tắt tất cả 12 LED\\
-Ý tưởng:
 
+\textbf{Mục tiêu \& Yêu cầu:}
+\begin{itemize}
+    \item Hiện thực hàm \texttt{clearAllClock()} để tắt tất cả $12$ đèn LED trên mặt đồng hồ kim.
+    \item Thiết lập mức logic $0$ (\texttt{GPIO\_PIN\_RESET}) cho tất cả các chân GPIO từ \texttt{PA4} đến \texttt{PA15} thông qua mảng \texttt{pins}.
+\end{itemize}
 
-\textbf{Đoạn chương trình}
-Đoạn mã sau hiện thực hàm clearAllClock:
+\vspace{0.3cm}
 
+\textbf{Mã nguồn}
+
+\begin{lstlisting}[language=C, breaklines=true, caption={Mã nguồn hàm clearAllClock()}]
+void clearAllClock() {
+    for (int i = 0; i < 12; i++) {
+        HAL_GPIO_WritePin(GPIOA, pins[i], GPIO_PIN_RESET);
+    }
+}
+\end{lstlisting}

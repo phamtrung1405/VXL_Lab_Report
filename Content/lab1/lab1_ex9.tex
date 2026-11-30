@@ -1,11 +1,19 @@
 \subsection{Exercise 9 - Lab 1}
-Yêu cầu: Hiện thực hàm clearNumberOnClock(int num). Giá trị đầu vào cho hàm này nằm trong khoảng từ 0 đến 11, và đèn LED tương ứng sẽ tắt.
 
-Ý tưởng: Hàm nhận tham số đầu vào là vị trí của LED (từ 0 đến 11) và sử dụng mảng \texttt{pins} để xác định chân GPIO cần xuất tín hiệu tắt \texttt{GPIO\_PIN\_RESET}.
+\textbf{Mục tiêu \& Yêu cầu:}
+\begin{itemize}
+    \item Hiện thực hàm \texttt{clearNumberOnClock(int num)} để tắt đèn LED tương ứng với vị trí số trên mặt đồng hồ kim.
+    \item Tham số đầu vào \texttt{num} nằm trong khoảng từ $0$ đến $11$.
+    \item Xuất mức logic thấp (\texttt{GPIO\_PIN\_RESET}) tới chân GPIO tương ứng trong mảng \texttt{pins} để tắt LED.
+\end{itemize}
 
-\begin{lstlisting}[language=C, caption={Hàm clearNumberOnClock}, label={lst:set_number_on_clock}]
+\vspace{0.3cm}
+
+\textbf{Mã nguồn}
+
+\begin{lstlisting}[language=C, breaklines=true, caption={Hàm clearNumberOnClock tắt đèn LED tại vị trí chỉ định}, label={lst:clear_number_on_clock}]
 void clearNumberOnClock(int num) {
-    if(num >= 0 && num <= 11) {
+    if (num >= 0 && num <= 11) {
         HAL_GPIO_WritePin(GPIOA, pins[num], GPIO_PIN_RESET);
     }
 }

@@ -1,2 +1,99 @@
 \subsection{Exercise 5 - Lab 1}
 
+\textbf{Mục tiêu \& Yêu cầu:}
+\begin{itemize}
+    \item Tích hợp LED 7 đoạn (Anode chung) vào hệ thống đèn giao thông ngã tư 4 hướng từ Bài tập 3 (Exercise 3).
+    \item Sử dụng hàm \texttt{display7SEG(int num)} đã xây dựng ở Bài tập 4 để hiển thị giá trị đếm ngược thời gian (countdown timer) của từng chu kỳ đèn giao thông theo từng giây.
+    \item Đồng bộ hiển thị LED 7 đoạn tương ứng với các trạng thái của hệ thống đèn giao thông:
+    \begin{itemize}
+        \item Đèn \texttt{RED}: Đếm ngược từ $5 \rightarrow 1$ (sáng 5 giây).
+        \item Đèn \texttt{GREEN}: Đếm ngược từ $3 \rightarrow 1$ (sáng 3 giây).
+        \item Đèn \texttt{YELLOW}: Đếm ngược từ $2 \rightarrow 1$ (sáng 2 giây).
+    \end{itemize}
+    \item Cập nhật giá trị đếm và độ trễ chuyển đổi mỗi giây thông qua hàm \texttt{HAL\_Delay(1000)}.
+\end{itemize}
+
+\vspace{0.3cm}
+
+\textbf{Mã nguồn}
+
+\begin{lstlisting}[language=C, breaklines=true, caption={Chương trình điều khiển đèn giao thông tích hợp đếm ngược trên LED 7 đoạn}]
+// Bang ma LED 7 doan Anode chung (0: bat, 1: tat)
+const uint8_t segment_code[10] = {
+    0xC0, // 0
+    0xF9, // 1
+    0xA4, // 2
+    0xB0, // 3
+    0x99, // 4
+    0x92, // 5
+    0x82, // 6
+    0xF8, // 7
+    0x80, // 8
+    0x90  // 9
+};
+
+void display7SEG(int num) {
+    if (num < 0 || num > 9) return;
+    uint8_t code = segment_code[num];
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, (code & (1 << 0)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_1, (code & (1 << 1)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_2, (code & (1 << 2)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_3, (code & (1 << 3)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, (code & (1 << 4)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, (code & (1 << 5)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, (code & (1 << 6)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+}
+
+/* USER CODE BEGIN WHILE */
+while (1)
+{
+    // Pha 1: Truc ROW den GREEN (3s), Truc COL den RED (5s)
+    HAL_GPIO_WritePin(LED_GREEN_ROW_GPIO_Port, LED_GREEN_ROW_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LED_YELLOW_ROW_GPIO_Port, LED_YELLOW_ROW_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(LED_RED_ROW_GPIO_Port, LED_RED_ROW_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(LED_GREEN_COL_GPIO_Port, LED_GREEN_COL_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(LED_YELLOW_COL_GPIO_Port, LED_YELLOW_COL_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(LED_RED_COL_GPIO_Port, LED_RED_COL_Pin, GPIO_PIN_RESET);
+    for (int i = 3; i > 0; i--) {
+        display7SEG(i);
+        HAL_Delay(1000);
+    }
+
+    // Pha 2: Truc ROW den YELLOW (2s), Truc COL den RED (tiep tuc 2s cuoi)
+    HAL_GPIO_WritePin(LED_GREEN_ROW_GPIO_Port, LED_GREEN_ROW_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(LED_YELLOW_ROW_GPIO_Port, LED_YELLOW_ROW_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LED_RED_ROW_GPIO_Port, LED_RED_ROW_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(LED_GREEN_COL_GPIO_Port, LED_GREEN_COL_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(LED_YELLOW_COL_GPIO_Port, LED_YELLOW_COL_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(LED_RED_COL_GPIO_Port, LED_RED_COL_Pin, GPIO_PIN_RESET);
+    for (int i = 2; i > 0; i--) {
+        display7SEG(i);
+        HAL_Delay(1000);
+    }
+
+    // Pha 3: Truc ROW den RED (5s), Truc COL den GREEN (3s)
+    HAL_GPIO_WritePin(LED_GREEN_ROW_GPIO_Port, LED_GREEN_ROW_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(LED_YELLOW_ROW_GPIO_Port, LED_YELLOW_ROW_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(LED_RED_ROW_GPIO_Port, LED_RED_ROW_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LED_GREEN_COL_GPIO_Port, LED_GREEN_COL_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LED_YELLOW_COL_GPIO_Port, LED_YELLOW_COL_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(LED_RED_COL_GPIO_Port, LED_RED_COL_Pin, GPIO_PIN_SET);
+    for (int i = 5; i > 2; i--) {
+        display7SEG(i);
+        HAL_Delay(1000);
+    }
+
+    // Pha 4: Truc ROW den RED (tiep tuc 2s cuoi), Truc COL den YELLOW (2s)
+    HAL_GPIO_WritePin(LED_GREEN_ROW_GPIO_Port, LED_GREEN_ROW_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(LED_YELLOW_ROW_GPIO_Port, LED_YELLOW_ROW_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(LED_RED_ROW_GPIO_Port, LED_RED_ROW_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LED_GREEN_COL_GPIO_Port, LED_GREEN_COL_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(LED_YELLOW_COL_GPIO_Port, LED_YELLOW_COL_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LED_RED_COL_GPIO_Port, LED_RED_COL_Pin, GPIO_PIN_SET);
+    for (int i = 2; i > 0; i--) {
+        display7SEG(i);
+        HAL_Delay(1000);
+    }
+/* USER CODE END WHILE */
+}
+\end{lstlisting}

@@ -1,12 +1,19 @@
 \subsection{Exercise 8 - Lab 1}
 
-Yêu cầu: Hiện thực hàm setNumberOnClock(int num). Giá trị đầu vào cho hàm này nằm trong khoảng từ 0 đến 11, và đèn LED tương ứng sẽ bật.
+\textbf{Mục tiêu \& Yêu cầu:}
+\begin{itemize}
+    \item Hiện thực hàm \texttt{setNumberOnClock(int num)} để bật đèn LED tương ứng với vị trí số trên mặt đồng hồ kim.
+    \item Tham số đầu vào \texttt{num} nằm trong khoảng từ $0$ đến $11$ ($0$ ứng với 12 giờ, $1$ ứng với 1 giờ, ..., $11$ ứng với 11 giờ).
+    \item Xuất mức logic cao (\texttt{GPIO\_PIN\_SET}) tới chân GPIO tương ứng trong mảng \texttt{pins} để bật sáng LED.
+\end{itemize}
 
-Ý tưởng: Hàm nhận tham số đầu vào là vị trí của LED (từ 0 đến 11) và sử dụng mảng \texttt{pins} để xác định chân GPIO cần xuất tín hiệu  (\texttt{GPIO\_PIN\_SET}).
+\vspace{0.3cm}
 
-\begin{lstlisting}[language=C, caption={Hàm setNumberOnClock}, label={lst:set_number_on_clock}]
+\textbf{Mã nguồn}
+
+\begin{lstlisting}[language=C, breaklines=true, caption={Hàm setNumberOnClock bật đèn LED tại vị trí chỉ định}, label={lst:set_number_on_clock}]
 void setNumberOnClock(int num) {
-    if(num >= 0 && num <= 11) {
+    if (num >= 0 && num <= 11) {
         HAL_GPIO_WritePin(GPIOA, pins[num], GPIO_PIN_SET);
     }
 }

@@ -1,2 +1,106 @@
 \subsection{Exercise 10 - Lab 2}
 
+\textbf{Mục tiêu \& Yêu cầu:}
+\begin{itemize}
+    \item Mở rộng Exercise 9 để xây dựng hiệu ứng hoạt ảnh chuyển động (animation) dịch chuyển chữ trên ma trận LED $8 \times 8$.
+    \item Ký tự hiển thị trên ma trận (chữ cái \texttt{'A'}) dịch chuyển liên tục theo chiều ngang từ phải sang trái (hoặc cuộn vòng tròn) sau mỗi khoảng thời gian nhất định (chu kỳ dịch chuyển $250\,\text{ms}$).
+    \item Sử dụng thêm một kênh timer phần mềm (\texttt{timer[4]}) chuyên trách cho việc định thời cập nhật hoạt ảnh, đảm bảo hoạt động độc lập và không làm ảnh hưởng đến tốc độ quét hiển thị ma trận (\texttt{timer[3]}), quét 4 LED 7 đoạn (\texttt{timer[0]}), nhấp nháy đèn DOT (\texttt{timer[1]}) và bộ đếm đồng hồ thời gian thực (\texttt{timer[2]}).
+\end{itemize}
+
+\vspace{0.3cm}
+
+\textbf{Ý tưởng}
+
+\begin{itemize}
+    \item Ma trận LED $8 \times 8$ được ánh xạ thông qua mảng gồm $8$ phần tử \texttt{matrix\_buffer[8]}, trong đó mỗi phần tử lưu trữ mẫu dữ liệu bit của một cột tương ứng.
+    \item Để tạo hiệu ứng chữ dịch chuyển cuộn sang trái (scroll left), hệ thống thực hiện dịch vòng (circular shift) các phần tử trong mảng \texttt{matrix\_buffer}:
+    \begin{itemize}
+        \item Lưu giá trị của cột đầu tiên \texttt{matrix\_buffer[0]} vào biến tạm \texttt{temp}.
+        \item Dịch chuyển lần lượt các phần tử kế tiếp sang vị trí trước đó: \texttt{matrix\_buffer[i] = matrix\_buffer[i+1]} với $i$ chạy từ $0$ đến $6$.
+        \item Gán lại giá trị biến tạm \texttt{temp} vào vị trí cuối cùng \texttt{matrix\_buffer[7]}.
+    \end{itemize}
+    \item Tách biệt hoàn toàn tần số quét hiển thị ma trận và tần số dịch chuyển khung hình:
+    \begin{itemize}
+        \item Tác vụ quét cột LED ma trận được thực hiện với tần số cao (chu kỳ $10\,\text{ms}$ cho mỗi cột thông qua \texttt{timer[3]}) nhằm duy trì hiện tượng lưu ảnh trên võng mạc, giúp hình ảnh sáng đều và không nhấp nháy.
+        \item Tác vụ dịch chuyển nội dung bộ đệm \texttt{matrix\_buffer} được kích hoạt sau mỗi $250\,\text{ms}$ thông qua \texttt{timer[4]}, tạo cảm giác chuyển động mượt mà cho mắt người quan sát.
+    \end{itemize}
+\end{itemize}
+
+\vspace{0.3cm}
+
+\textbf{Mã nguồn}
+
+\begin{lstlisting}[language=C, breaklines=true, caption={Mã nguồn tạo animation dịch chuyển chữ trên LED ma trận 8x8}, label={lst:lab2_ex10_code}]
+// Khoi tao mang timer phan mem 5 kenh
+int timer_counter[5] = {0, 0, 0, 0, 0};
+int timer_flag[5] = {0, 0, 0, 0, 0};
+int TIMER_CYCLE = 10;
+
+/* USER CODE BEGIN 2 */
+updateClockBuffer();
+setTimer(0, 250);  // Quet 4 LED 7 doan (250ms)
+setTimer(1, 500);  // Nhap nhay LED DOT (500ms)
+setTimer(2, 1000); // Cap nhat dong ho & LED_RED (1000ms)
+setTimer(3, 10);   // Quet tung cot LED Matrix (10ms)
+setTimer(4, 250);  // Cap nhat animation dich chuyen chu tren Matrix (250ms)
+HAL_TIM_Base_Start_IT(&htim2);
+/* USER CODE END 2 */
+
+/* Infinite loop */
+/* USER CODE BEGIN WHILE */
+while (1)
+{
+    // Tac vu 0: Quet LED 7 doan
+    if (timer_flag[0] == 1) {
+        HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6|GPIO_PIN_7|GPIO_PIN_8|GPIO_PIN_9, GPIO_PIN_SET);
+        update7SEG(index_led);
+        setTimer(0, 250);
+    }
+
+    // Tac vu 1: Nhap nhay LED DOT hai cham
+    if (timer_flag[1] == 1) {
+        HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_4);
+        setTimer(1, 500);
+    }
+
+    // Tac vu 2: Cap nhat thoi gian thuc (Gio : Phut : Giay)
+    if (timer_flag[2] == 1) {
+        HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);
+        second++;
+        if (second >= 60) {
+            second = 0;
+            minute++;
+        }
+        if (minute >= 60) {
+            minute = 0;
+            hour++;
+        }
+        if (hour >= 24) {
+            hour = 0;
+        }
+        updateClockBuffer();
+        setTimer(2, 1000);
+    }
+
+    // Tac vu 3: Quet hien thi cac cot tren LED Matrix 8x8
+    if (timer_flag[3] == 1) {
+        updateLEDMatrix(index_led_matrix);
+        index_led_matrix++;
+        if (index_led_matrix >= MAX_LED_MATRIX) {
+            index_led_matrix = 0;
+        }
+        setTimer(3, 10);
+    }
+
+    // Tac vu 4: Tao animation dich chuyen chu tren ma tran LED sang trai (Scroll Left)
+    if (timer_flag[4] == 1) {
+        uint8_t temp = matrix_buffer[0];
+        for (int i = 0; i < 7; i++) {
+            matrix_buffer[i] = matrix_buffer[i + 1];
+        }
+        matrix_buffer[7] = temp;
+        setTimer(4, 250);
+    }
+}
+/* USER CODE END WHILE */
+\end{lstlisting}

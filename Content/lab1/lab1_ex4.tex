@@ -1,2 +1,34 @@
 \subsection{Exercise 4 - Lab 1}
 
+\textbf{Mục tiêu \& Yêu cầu:}
+Thêm duy nhất một LED 7 đoạn vào sơ đồ nguyên lý của Bài tập 3 (Exercise 3). Linh kiện này có thể tìm thấy trong Proteus với từ khóa \texttt{7SEG-COM-ANODE}. Đối với linh kiện này, chân chung (Anode chung) phải được nối với nguồn dương (VCC), còn các chân điều khiển đoạn LED được kết nối với các chân từ \texttt{PB0} đến \texttt{PB6} của STM32. Do đó, để làm sáng một đoạn LED trên LED 7 đoạn này, chân vi điều khiển STM32 tương ứng phải ở mức logic 0 ($0\text{V}$).
+
+
+\vspace{0.3cm}
+
+\textbf{Report 1: Sơ đồ nguyên lý (Schematic)}
+
+\begin{center}
+    %\includegraphics[width=9cm]{Picture/lab1_ex4.png}\\[0.2cm]
+    %{\small \textit{Hình : Sơ đồ mạch mô phỏng Proteus )}}
+\end{center}
+
+\vspace{0.3cm}
+
+\textbf{Report 2: Mã nguồn hàm display7SEG}
+
+\begin{lstlisting}[language=C, breaklines=true, caption={Mã nguồn hàm display7SEG}]
+void display7SEG(int num) {
+    if (num < 0 || num > 9) return;
+
+    uint8_t code = segment_code[num];
+
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, (code & (1 << 0)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_1, (code & (1 << 1)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_2, (code & (1 << 2)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_3, (code & (1 << 3)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, (code & (1 << 4)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, (code & (1 << 5)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, (code & (1 << 6)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+}
+\end{lstlisting}
