@@ -18,23 +18,24 @@
 \textbf{Mã nguồn}
 
 \begin{lstlisting}[language=C, breaklines=true, caption={Chương trình điều khiển đèn giao thông tích hợp đếm ngược trên LED 7 đoạn}]
-// Bang ma LED 7 doan Anode chung (0: bat, 1: tat)
 const uint8_t segment_code[10] = {
-    0xC0, // 0
-    0xF9, // 1
-    0xA4, // 2
-    0xB0, // 3
-    0x99, // 4
-    0x92, // 5
-    0x82, // 6
-    0xF8, // 7
-    0x80, // 8
-    0x90  // 9
+    0x40, // 0: a,b,c,d,e,f on (g off)
+    0x79, // 1: b,c on
+    0x24, // 2: a,b,d,e,g on
+    0x30, // 3: a,b,c,d,g on
+    0x19, // 4: b,c,f,g on
+    0x12, // 5: a,c,d,f,g on
+    0x02, // 6: a,c,d,e,f,g on
+    0x78, // 7: a,b,c on
+    0x00, // 8: a,b,c,d,e,f,g on
+    0x10  // 9: a,b,c,d,f,g on
 };
 
 void display7SEG(int num) {
     if (num < 0 || num > 9) return;
+
     uint8_t code = segment_code[num];
+
     HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, (code & (1 << 0)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
     HAL_GPIO_WritePin(GPIOB, GPIO_PIN_1, (code & (1 << 1)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
     HAL_GPIO_WritePin(GPIOB, GPIO_PIN_2, (code & (1 << 2)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
@@ -43,57 +44,75 @@ void display7SEG(int num) {
     HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, (code & (1 << 5)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
     HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, (code & (1 << 6)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
 }
+void setTrafficLight(uint8_t ns_r, uint8_t ns_y, uint8_t ns_g,uint8_t ew_r, uint8_t ew_y, uint8_t ew_g) {
 
-/* USER CODE BEGIN WHILE */
-while (1)
-{
-    // Pha 1: Truc ROW den GREEN (3s), Truc COL den RED (5s)
-    HAL_GPIO_WritePin(LED_GREEN_ROW_GPIO_Port, LED_GREEN_ROW_Pin, GPIO_PIN_RESET);
-    HAL_GPIO_WritePin(LED_YELLOW_ROW_GPIO_Port, LED_YELLOW_ROW_Pin, GPIO_PIN_SET);
-    HAL_GPIO_WritePin(LED_RED_ROW_GPIO_Port, LED_RED_ROW_Pin, GPIO_PIN_SET);
-    HAL_GPIO_WritePin(LED_GREEN_COL_GPIO_Port, LED_GREEN_COL_Pin, GPIO_PIN_SET);
-    HAL_GPIO_WritePin(LED_YELLOW_COL_GPIO_Port, LED_YELLOW_COL_Pin, GPIO_PIN_SET);
-    HAL_GPIO_WritePin(LED_RED_COL_GPIO_Port, LED_RED_COL_Pin, GPIO_PIN_RESET);
-    for (int i = 3; i > 0; i--) {
-        display7SEG(i);
-        HAL_Delay(1000);
-    }
+    HAL_GPIO_WritePin(GPIOA, N_RED_Pin | S_RED_Pin,       ns_r ? LED_ON : LED_OFF);
+    HAL_GPIO_WritePin(GPIOA, N_YELLOW_Pin | S_YELLOW_Pin, ns_y ? LED_ON : LED_OFF);
+    HAL_GPIO_WritePin(GPIOA, N_GREEN_Pin | S_GREEN_Pin,   ns_g ? LED_ON : LED_OFF);
 
-    // Pha 2: Truc ROW den YELLOW (2s), Truc COL den RED (tiep tuc 2s cuoi)
-    HAL_GPIO_WritePin(LED_GREEN_ROW_GPIO_Port, LED_GREEN_ROW_Pin, GPIO_PIN_SET);
-    HAL_GPIO_WritePin(LED_YELLOW_ROW_GPIO_Port, LED_YELLOW_ROW_Pin, GPIO_PIN_RESET);
-    HAL_GPIO_WritePin(LED_RED_ROW_GPIO_Port, LED_RED_ROW_Pin, GPIO_PIN_SET);
-    HAL_GPIO_WritePin(LED_GREEN_COL_GPIO_Port, LED_GREEN_COL_Pin, GPIO_PIN_SET);
-    HAL_GPIO_WritePin(LED_YELLOW_COL_GPIO_Port, LED_YELLOW_COL_Pin, GPIO_PIN_SET);
-    HAL_GPIO_WritePin(LED_RED_COL_GPIO_Port, LED_RED_COL_Pin, GPIO_PIN_RESET);
-    for (int i = 2; i > 0; i--) {
-        display7SEG(i);
-        HAL_Delay(1000);
-    }
-
-    // Pha 3: Truc ROW den RED (5s), Truc COL den GREEN (3s)
-    HAL_GPIO_WritePin(LED_GREEN_ROW_GPIO_Port, LED_GREEN_ROW_Pin, GPIO_PIN_SET);
-    HAL_GPIO_WritePin(LED_YELLOW_ROW_GPIO_Port, LED_YELLOW_ROW_Pin, GPIO_PIN_SET);
-    HAL_GPIO_WritePin(LED_RED_ROW_GPIO_Port, LED_RED_ROW_Pin, GPIO_PIN_RESET);
-    HAL_GPIO_WritePin(LED_GREEN_COL_GPIO_Port, LED_GREEN_COL_Pin, GPIO_PIN_RESET);
-    HAL_GPIO_WritePin(LED_YELLOW_COL_GPIO_Port, LED_YELLOW_COL_Pin, GPIO_PIN_SET);
-    HAL_GPIO_WritePin(LED_RED_COL_GPIO_Port, LED_RED_COL_Pin, GPIO_PIN_SET);
-    for (int i = 5; i > 2; i--) {
-        display7SEG(i);
-        HAL_Delay(1000);
-    }
-
-    // Pha 4: Truc ROW den RED (tiep tuc 2s cuoi), Truc COL den YELLOW (2s)
-    HAL_GPIO_WritePin(LED_GREEN_ROW_GPIO_Port, LED_GREEN_ROW_Pin, GPIO_PIN_SET);
-    HAL_GPIO_WritePin(LED_YELLOW_ROW_GPIO_Port, LED_YELLOW_ROW_Pin, GPIO_PIN_SET);
-    HAL_GPIO_WritePin(LED_RED_ROW_GPIO_Port, LED_RED_ROW_Pin, GPIO_PIN_RESET);
-    HAL_GPIO_WritePin(LED_GREEN_COL_GPIO_Port, LED_GREEN_COL_Pin, GPIO_PIN_SET);
-    HAL_GPIO_WritePin(LED_YELLOW_COL_GPIO_Port, LED_YELLOW_COL_Pin, GPIO_PIN_RESET);
-    HAL_GPIO_WritePin(LED_RED_COL_GPIO_Port, LED_RED_COL_Pin, GPIO_PIN_SET);
-    for (int i = 2; i > 0; i--) {
-        display7SEG(i);
-        HAL_Delay(1000);
-    }
-/* USER CODE END WHILE */
+    HAL_GPIO_WritePin(GPIOA, E_RED_Pin | W_RED_Pin,       ew_r ? LED_ON : LED_OFF);
+    HAL_GPIO_WritePin(GPIOA, E_YELLOW_Pin | W_YELLOW_Pin, ew_y ? LED_ON : LED_OFF);
+    HAL_GPIO_WritePin(GPIOA, E_GREEN_Pin | W_GREEN_Pin,   ew_g ? LED_ON : LED_OFF);
 }
+
+
+
+/* USER CODE BEGIN 2 */
+  TrafficState_t state = ST_NS_RED_EW_GREEN;
+  int ns_count = 5;
+  /* USER CODE END 2 */
+
+  /* Infinite loop */
+  /* USER CODE BEGIN WHILE */
+    while (1)
+    {
+        switch (state) {
+            case ST_NS_RED_EW_GREEN:
+                setTrafficLight(1, 0, 0,  0, 0, 1);
+                break;
+            case ST_NS_RED_EW_YELLOW:
+                setTrafficLight(1, 0, 0,  0, 1, 0);
+                break;
+            case ST_NS_GREEN_EW_RED:
+                setTrafficLight(0, 0, 1,  1, 0, 0);
+                break;
+            case ST_NS_YELLOW_EW_RED:
+                setTrafficLight(0, 1, 0,  1, 0, 0);
+                break;
+        }
+
+        display7SEG(ns_count);
+        HAL_Delay(1000);
+
+        ns_count--;
+        switch (state) {
+            case ST_NS_RED_EW_GREEN:
+                if (ns_count == 2) {
+                    state = ST_NS_RED_EW_YELLOW;
+                }
+                break;
+            case ST_NS_RED_EW_YELLOW:
+                if (ns_count == 0) {
+                    state = ST_NS_GREEN_EW_RED;
+                    ns_count = 3;
+                }
+                break;
+            case ST_NS_GREEN_EW_RED:
+                if (ns_count == 0) {
+                    state = ST_NS_YELLOW_EW_RED;
+                    ns_count = 2;
+                }
+                break;
+            case ST_NS_YELLOW_EW_RED:
+                if (ns_count == 0) {
+                    state = ST_NS_RED_EW_GREEN;
+                    ns_count = 5;
+                }
+                break;
+        }
+      /* USER CODE END WHILE */
+
+      /* USER CODE BEGIN 3 */
+    }
+    /* USER CODE END 3 */
 \end{lstlisting}
