@@ -1,2 +1,46 @@
 \subsection{Exercise 7 - Lab 3}
 
+Yêu cầu: Bổ sung mã nguồn cho chế độ \texttt{MODE\_2} (Chỉnh sửa thời gian đèn Đỏ) cho phép sử dụng nút nhấn thứ hai để tăng giá trị thời gian và nút nhấn thứ ba để xác nhận lưu giá trị mới cho đèn Đỏ.
+
+Nguyên lý hoạt động trong trạng thái \texttt{MODE\_2}:
+\begin{enumerate}
+    \item Toàn bộ 4 LED Đỏ nhấp nháy với tần số $2\text{ Hz}$ (chu kỳ $500\text{ ms}$, đảo trạng thái mỗi $250\text{ ms}$).
+    \item Hai LED 7 đoạn thứ nhất hiển thị số chế độ là \texttt{02}, hai LED 7 đoạn còn lại hiển thị giá trị thời gian tạm thời \texttt{temp\_red}.
+    \item Khi nhấn \texttt{BUTTON 2} (\texttt{is\_button\_pressed(1)}), giá trị \texttt{temp\_red} tăng thêm 1 đơn vị. Nếu vượt quá 99, giá trị tự động quay về 1.
+    \item Khi nhấn \texttt{BUTTON 3} (\texttt{is\_button\_pressed(2)}), hệ thống cập nhật \texttt{red\_duration = temp\_red} để áp dụng khi quay lại chế độ bình thường.
+\end{enumerate}
+
+\textbf{Mã nguồn Cài đặt}
+\begin{lstlisting}[language=C, caption={Xử lý tăng và lưu thời gian đèn Đỏ trong MODE\_2}]
+case MODE_2:
+    // Nhap nhay 4 LED Do voi tan so 2Hz (moi 250ms dao trang thai)
+    if (timer1_flag == 1) {
+        setTimer1(250);
+        toggleRedLEDs();
+    }
+
+    // Cap nhat bo dem hien thi: Mode 02 va gia tri temp_red
+    updateClockBuffer(2, temp_red);
+
+    // Nut nhan 2: Tang gia tri thoi gian den Do (1 - 99)
+    if (is_button_pressed(1)) {
+        temp_red++;
+        if (temp_red > 99) {
+            temp_red = 1;
+        }
+    }
+
+    // Nut nhan 3: Xac nhan luu gia tri moi cho den Do
+    if (is_button_pressed(2)) {
+        red_duration = temp_red;
+    }
+
+    // Nut nhan 1: Chuyen sang MODE_3
+    if (is_button_pressed(0)) {
+        mode = MODE_3;
+        temp_amber = amber_duration;
+        turnOffAllLEDs();
+        setTimer1(250);
+    }
+    break;
+\end{lstlisting}

@@ -1,2 +1,46 @@
 \subsection{Exercise 8 - Lab 3}
 
+Yêu cầu: Bổ sung mã nguồn cho chế độ \texttt{MODE\_3} (Chỉnh sửa thời gian đèn Vàng) cho phép sử dụng nút nhấn thứ hai để tăng giá trị thời gian và nút nhấn thứ ba để xác nhận lưu giá trị mới cho đèn Vàng.
+
+Nguyên lý hoạt động trong trạng thái \texttt{MODE\_3}:
+\begin{enumerate}
+    \item Toàn bộ 4 LED Vàng nhấp nháy với tần số $2\text{ Hz}$.
+    \item Hai LED 7 đoạn hiển thị chỉ số chế độ \texttt{03}, hai LED 7 đoạn còn lại hiển thị giá trị thời gian tạm thời \texttt{temp\_amber}.
+    \item Khi nhấn \texttt{BUTTON 2} (\texttt{is\_button\_pressed(1)}), giá trị \texttt{temp\_amber} tăng thêm 1 đơn vị trong miền giá trị từ 1 đến 99.
+    \item Khi nhấn \texttt{BUTTON 3} (\texttt{is\_button\_pressed(2)}), hệ thống lưu giá trị \texttt{amber\_duration = temp\_amber}.
+\end{enumerate}
+
+\textbf{Mã nguồn Cài đặt}
+\begin{lstlisting}[language=C, caption={Xử lý tăng và lưu thời gian đèn Vàng trong MODE\_3}]
+case MODE_3:
+    // Nhap nhay 4 LED Vang voi tan so 2Hz
+    if (timer1_flag == 1) {
+        setTimer1(250);
+        toggleAmberLEDs();
+    }
+
+    // Cap nhat bo dem hien thi: Mode 03 va gia tri temp_amber
+    updateClockBuffer(3, temp_amber);
+
+    // Nut nhan 2: Tang gia tri thoi gian den Vang (1 - 99)
+    if (is_button_pressed(1)) {
+        temp_amber++;
+        if (temp_amber > 99) {
+            temp_amber = 1;
+        }
+    }
+
+    // Nut nhan 3: Xac nhan luu gia tri moi cho den Vang
+    if (is_button_pressed(2)) {
+        amber_duration = temp_amber;
+    }
+
+    // Nut nhan 1: Chuyen sang MODE_4
+    if (is_button_pressed(0)) {
+        mode = MODE_4;
+        temp_green = green_duration;
+        turnOffAllLEDs();
+        setTimer1(250);
+    }
+    break;
+\end{lstlisting}

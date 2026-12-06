@@ -1,2 +1,48 @@
 \subsection{Exercise 10 - Lab 3}
 
+Yêu cầu: Tích hợp toàn bộ các bài tập trước đó thành một dự án hoàn chỉnh, kiểm thử đầy đủ các tính năng theo đặc tả, quay video minh họa và nộp báo cáo cùng mã nguồn lên hệ thống BKeL.
+
+Để hoàn thiện hệ thống, các module được tổ chức rõ ràng theo mô hình \textit{Input/Output Processing}:
+\begin{enumerate}
+    \item \texttt{timer.c / timer.h}: Quản lý các Software Timer hoạt động độc lập với chu kỳ ngắt phần cứng (mặc định $10\text{ ms}$).
+    \item \texttt{input\_reading.c / input\_reading.h}: Đọc trạng thái 3 nút nhấn và chống dội (debouncing) trong hàm ngắt \texttt{HAL\_TIM\_PeriodElapsedCallback}.
+    \item \texttt{led\_display.c / led\_display.h}: Điều khiển 12 LED đơn đèn giao thông và quét 4 LED 7 đoạn.
+    \item \texttt{input\_processing.c / input\_processing.h}: Chứa Máy trạng thái hữu hạn (FSM) điều phối 4 chế độ hoạt động (\texttt{MODE\_1} đến \texttt{MODE\_4}).
+\end{enumerate}
+
+\textbf{Mã nguồn Tích hợp trong hàm \texttt{main.c}}
+\begin{lstlisting}[language=C, caption={Vòng lặp chính tích hợp toàn bộ hệ thống trong main.c}]
+int main(void) {
+    HAL_Init();
+    SystemClock_Config();
+    MX_GPIO_Init();
+    MX_TIM2_Init();
+
+    // Khoi dong ngat Timer 2 (10ms)
+    HAL_TIM_Base_Start_IT(&htim2);
+
+    // Khoi tao bo dem nut nhan, den giao thong va cac timer mem
+    init_buffer();
+    initTrafficLight();
+    setTimer2(250); // Timer quet LED 7 doan
+
+    while (1) {
+        // Thuc thi FSM dieu khien 4 che do
+        fsm_for_input_processing();
+
+        // Quet 4 LED 7 doan lien tuc
+        if (timer2_flag == 1) {
+            setTimer2(250);
+            update7SEG(index_led++);
+            if (index_led >= 4) index_led = 0;
+        }
+    }
+}
+\end{lstlisting}
+
+\textbf{Kết quả kiểm thử}
+\begin{itemize}
+    \item Hệ thống hoạt động ổn định trên mô phỏng Proteus, không xảy ra hiện tượng dội phím khi nhấn nhả nút.
+    \item Ở \texttt{MODE\_1}, đèn giao thông 2 trục đường chuyển trạng thái chính xác và đếm ngược đồng bộ trên 4 LED 7 đoạn.
+    \item Ở \texttt{MODE\_2, 3, 4}, các đèn tương ứng nhấp nháy đúng tần số $2\text{ Hz}$, giá trị thời gian thay đổi mượt mà trong khoảng 1--99 giây và được áp dụng ngay sau khi xác nhận bằng nút nhấn 3.
+\end{itemize}

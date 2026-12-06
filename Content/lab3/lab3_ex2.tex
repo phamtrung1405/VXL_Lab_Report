@@ -1,1 +1,26 @@
+\clearpage
 \subsection{Exercise 2 - Lab 3}
+
+Yêu cầu: Thiết kế sơ đồ nguyên lý trên phần mềm Proteus cho hệ thống đèn giao thông tại ngã tư đáp ứng đầy đủ các thông số kỹ thuật của bài thực hành.
+
+Hệ thống phần cứng được thiết kế bao gồm các khối chức năng chính sau:
+\begin{enumerate}
+    \item \textbf{Khối vi điều khiển:} Sử dụng vi điều khiển \texttt{STM32F103C6} làm bộ xử lý trung tâm.
+    \item \textbf{Khối hiển thị đèn giao thông:} Gồm 12 đèn LED đơn (4 LED Đỏ, 4 LED Vàng, 4 LED Xanh) chia đều cho 2 trục đường chính và phụ (mỗi trục gồm 2 cụm đèn hoạt động đồng bộ).
+    \item \textbf{Khối hiển thị thời gian và chế độ:} Gồm 4 LED 7 đoạn (Anode chung) được điều khiển theo phương pháp quét LED thông qua các chân chọn \texttt{EN0}--\texttt{EN3} và 7 chân dữ liệu \texttt{SEG0}--\texttt{SEG6}. Hai LED 7 đoạn dùng để hiển thị thời gian (hoặc giá trị cài đặt), hai LED còn lại dùng để hiển thị thời gian đường còn lại (ở Mode 1) hoặc chỉ số chế độ hiện tại (ở Mode 2, 3, 4).
+    \item \textbf{Khối nút nhấn điều khiển:} Gồm 3 nút nhấn cơ học kết nối với điện trở kéo lên (Pull-up) tích cực mức thấp (Active Low):
+    \begin{itemize}
+        \item \texttt{BUTTON 1}: Chuyển đổi giữa 4 chế độ hoạt động (Mode 1 $\rightarrow$ Mode 2 $\rightarrow$ Mode 3 $\rightarrow$ Mode 4 $\rightarrow$ Mode 1).
+        \item \texttt{BUTTON 2}: Tăng giá trị thời gian của đèn đang chọn trong khoảng 1--99 giây.
+        \item \texttt{BUTTON 3}: Xác nhận và lưu giá trị thời gian mới.
+    \end{itemize}
+\end{enumerate}
+
+\textbf{Sơ đồ mạch mô phỏng trên Proteus}
+\begin{figure}[H]
+    \centering
+    % Thay đường dẫn ảnh chụp sơ đồ Proteus của bạn vào đây
+    \includegraphics[width=0.95\textwidth]{Picture/lab3_ex2_proteus.png}
+    \caption{Sơ đồ nguyên lý mạch đèn giao thông ngã tư trên Proteus}
+    \label{fig:lab3_ex2_proteus}
+\end{figure}

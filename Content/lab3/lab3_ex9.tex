@@ -1,2 +1,49 @@
 \subsection{Exercise 9 - Lab 3}
 
+Yêu cầu: Bổ sung mã nguồn cho chế độ \texttt{MODE\_4} (Chỉnh sửa thời gian đèn Xanh) cho phép sử dụng nút nhấn thứ hai để tăng giá trị thời gian và nút nhấn thứ ba để xác nhận lưu giá trị mới cho đèn Xanh.
+
+Nguyên lý hoạt động trong trạng thái \texttt{MODE\_4}:
+\begin{enumerate}
+    \item Toàn bộ 4 LED Xanh nhấp nháy với tần số $2\text{ Hz}$.
+    \item Hai LED 7 đoạn hiển thị chỉ số chế độ \texttt{04}, hai LED 7 đoạn còn lại hiển thị giá trị thời gian tạm thời \texttt{temp\_green}.
+    \item Khi nhấn \texttt{BUTTON 2} (\texttt{is\_button\_pressed(1)}), giá trị \texttt{temp\_green} tăng thêm 1 đơn vị trong khoảng 1--99.
+    \item Khi nhấn \texttt{BUTTON 3} (\texttt{is\_button\_pressed(2)}), hệ thống lưu giá trị \texttt{green\_duration = temp\_green}.
+    \item Khi nhấn \texttt{BUTTON 1} (\texttt{is\_button\_pressed(0)}), hệ thống quay trở lại \texttt{MODE\_1} (Chế độ hoạt động bình thường) và khởi tạo lại chu trình đèn giao thông.
+\end{enumerate}
+
+\textbf{Mã nguồn Cài đặt}
+\begin{lstlisting}[language=C, caption={Xử lý tăng và lưu thời gian đèn Xanh trong MODE\_4}]
+case MODE_4:
+    // Nhap nhay 4 LED Xanh voi tan so 2Hz
+    if (timer1_flag == 1) {
+        setTimer1(250);
+        toggleGreenLEDs();
+    }
+
+    // Cap nhat bo dem hien thi: Mode 04 va gia tri temp_green
+    updateClockBuffer(4, temp_green);
+
+    // Nut nhan 2: Tang gia tri thoi gian den Xanh (1 - 99)
+    if (is_button_pressed(1)) {
+        temp_green++;
+        if (temp_green > 99) {
+            temp_green = 1;
+        }
+    }
+
+    // Nut nhan 3: Xac nhan luu gia tri moi cho den Xanh
+    if (is_button_pressed(2)) {
+        green_duration = temp_green;
+    }
+
+    // Nut nhan 1: Quay lai MODE_1 va kiem tra tinh hop le cua thoi gian
+    if (is_button_pressed(0)) {
+        // Dam bao rang buoc: Thoi gian Do = Thoi gian Vang + Thoi gian Xanh
+        if (red_duration != amber_duration + green_duration) {
+            red_duration = amber_duration + green_duration;
+        }
+        mode = MODE_1;
+        initTrafficLight();
+    }
+    break;
+\end{lstlisting}
