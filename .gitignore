@@ -34,3 +34,15 @@
 # File PDF xuất bản 
 # (Bỏ dấu # ở dòng dưới nếu bạn KHÔNG muốn đẩy file PDF lên Git)
  *.pdf
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg

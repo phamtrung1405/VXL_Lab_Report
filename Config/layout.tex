@@ -15,11 +15,12 @@
         right=20mm,
         top=25mm,
         bottom=25mm,
+        headheight=40pt,
+        headsep=15pt
     }
 }
 \thesislayout
 
-\setlength{\headheight}{40pt}
 \pagestyle{fancy}
 \fancyhead{}
 \fancyhead[L]{
@@ -28,14 +29,14 @@
     \put(0,-8){\includegraphics[width=8mm, height=8mm]{hcmut.png}}
    \end{picture}&
     \begin{tabular}{l}
-        \textbf{\bf \ttfamily Trường Đại Học Bách Khoa - ĐHQG TP.HCM}\\
-        \textbf{\bf \ttfamily Khoa Khoa học và Kỹ thuật máy tính}
+        \textbf{\ttfamily Trường Đại Học Bách Khoa - ĐHQG TP.HCM}\\
+        \textbf{\ttfamily Khoa Khoa học và Kỹ thuật máy tính}
     \end{tabular}   
  \end{tabular}
 }
 \fancyhead[R]{}
 \fancyfoot{}
-\fancyfoot[L]{\scriptsize \ttfamily  - CO$3094$ \\ Niên khoá 2026 - 2027}
+\fancyfoot[L]{\scriptsize \ttfamily  - CO$3009$ \\ Niên khoá 2026 - 2027}
 \fancyfoot[R]{\scriptsize \ttfamily Trang {\thepage}/\pageref{LastPage}}
 \renewcommand{\headrulewidth}{0.3pt}
 \renewcommand{\footrulewidth}{0.3pt}
@@ -55,8 +56,10 @@
 
 \everymath{\color{black}}
 \sloppy
-\captionsetup[figure]{labelfont={small,bf},textfont={small,it},belowskip=-1pt,aboveskip=-9pt}
-\captionsetup[table]{labelfont={small,bf},textfont={small,it},belowskip=-1pt,aboveskip=7pt}
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
+\captionsetup[figure]{labelfont={small,bf},textfont={small,it},belowskip=2pt,aboveskip=6pt}
+\captionsetup[table]{labelfont={small,bf},textfont={small,it},belowskip=2pt,aboveskip=7pt}
 
 \setlength{\floatsep}{5pt plus 2pt minus 2pt}
 \setlength{\textfloatsep}{5pt plus 2pt minus 2pt}
