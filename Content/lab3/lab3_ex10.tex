@@ -1,48 +1,56 @@
 \subsection{Exercise 10 - Lab 3}
 
-Yêu cầu: Tích hợp toàn bộ các bài tập trước đó thành một dự án hoàn chỉnh, kiểm thử đầy đủ các tính năng theo đặc tả, quay video minh họa và nộp báo cáo cùng mã nguồn lên hệ thống BKeL.
+\textbf{Yêu cầu:} Tích hợp toàn bộ các bài tập thành một dự án hoàn chỉnh, kiểm thử đầy đủ 4 chế độ hoạt động trên mô phỏng Proteus và hoàn thiện báo cáo.
 
-Để hoàn thiện hệ thống, các module được tổ chức rõ ràng theo mô hình \textit{Input/Output Processing}:
+\textbf{Tổ chức mã nguồn theo mô đun}
+
+Dự án trong \texttt{src/lab3/STM32} được phân tách thành 4 cặp tệp nguồn/tiêu đề chính:
 \begin{enumerate}
-    \item \texttt{timer.c / timer.h}: Quản lý các Software Timer hoạt động độc lập với chu kỳ ngắt phần cứng (mặc định $10\text{ ms}$).
-    \item \texttt{input\_reading.c / input\_reading.h}: Đọc trạng thái 3 nút nhấn và chống dội (debouncing) trong hàm ngắt \texttt{HAL\_TIM\_PeriodElapsedCallback}.
-    \item \texttt{led\_display.c / led\_display.h}: Điều khiển 12 LED đơn đèn giao thông và quét 4 LED 7 đoạn.
-    \item \texttt{input\_processing.c / input\_processing.h}: Chứa Máy trạng thái hữu hạn (FSM) điều phối 4 chế độ hoạt động (\texttt{MODE\_1} đến \texttt{MODE\_4}).
+    \item \texttt{timer.c / timer.h}: Quản lý 3 kênh Software Timer phụ thuộc biến \texttt{TIMER\_CYCLE} và hàm phục vụ ngắt \texttt{HAL\_TIM\_PeriodElapsedCallback} của \texttt{TIM2} ($10\text{ ms}$).
+    \item \texttt{input\_reading.c / input\_reading.h}: Đọc 3 nút nhấn (\texttt{MODE}, \texttt{SET}, \texttt{SAVE}), lọc dội 3 mẫu liên tiếp và theo dõi trạng thái nhấn giữ $1\text{ s}$ / $500\text{ ms}$ trong ngắt \texttt{TIM2}.
+    \item \texttt{led\_display.c / led\_display.h}: Cập nhật mảng dữ liệu \texttt{time\_buffer[4]}, giải mã LED 7 đoạn (\texttt{display7SEG}) và quét 4 LED 7 đoạn (\texttt{LEDScanning}).
+    \item \texttt{input\_processing.c / input\_processing.h}: Cài đặt FSM xử lý nút nhấn (\texttt{UpdateMode}, \texttt{UpdateDurationValue}) và FSM điều khiển 12 đèn giao thông (\texttt{fsm\_traffic\_light\_run}) cho cả 4 chế độ.
 \end{enumerate}
 
-\textbf{Mã nguồn Tích hợp trong hàm \texttt{main.c}}
-\begin{lstlisting}[language=C, caption={Vòng lặp chính tích hợp toàn bộ hệ thống trong main.c}]
-int main(void) {
+\textbf{Mã nguồn tích hợp trong \texttt{main.c}}
+
+\begin{lstlisting}[language=C, caption={Vòng lặp chính tích hợp toàn bộ hệ thống trong main.c}, label={lst:lab3_ex10_main}]
+int main(void)
+{
     HAL_Init();
     SystemClock_Config();
     MX_GPIO_Init();
     MX_TIM2_Init();
 
-    // Khoi dong ngat Timer 2 (10ms)
+    /* USER CODE BEGIN 2 */
+    init_buffer();
     HAL_TIM_Base_Start_IT(&htim2);
 
-    // Khoi tao bo dem nut nhan, den giao thong va cac timer mem
-    init_buffer();
-    initTrafficLight();
-    setTimer2(250); // Timer quet LED 7 doan
+    setTimer(0, 250);  // Quet 4 LED 7 doan
+    setTimer(1, 250);  // Nhap nhay LED 2Hz o Mode 2, 3, 4
+    setTimer(2, 1000); // Dem nguoc 1s o Mode 1
+    /* USER CODE END 2 */
 
-    while (1) {
-        // Thuc thi FSM dieu khien 4 che do
+    /* USER CODE BEGIN WHILE */
+    while (1)
+    {
         fsm_for_input_processing();
+        update_led_buffer();
 
-        // Quet 4 LED 7 doan lien tuc
-        if (timer2_flag == 1) {
-            setTimer2(250);
-            update7SEG(index_led++);
-            if (index_led >= 4) index_led = 0;
+        if (timer_flag[0] == 1) {
+            setTimer(0, 250);
+            LEDScanning();
         }
+
+        fsm_traffic_light_run();
     }
+    /* USER CODE END WHILE */
 }
 \end{lstlisting}
 
 \textbf{Kết quả kiểm thử}
 \begin{itemize}
-    \item Hệ thống hoạt động ổn định trên mô phỏng Proteus, không xảy ra hiện tượng dội phím khi nhấn nhả nút.
-    \item Ở \texttt{MODE\_1}, đèn giao thông 2 trục đường chuyển trạng thái chính xác và đếm ngược đồng bộ trên 4 LED 7 đoạn.
-    \item Ở \texttt{MODE\_2, 3, 4}, các đèn tương ứng nhấp nháy đúng tần số $2\text{ Hz}$, giá trị thời gian thay đổi mượt mà trong khoảng 1--99 giây và được áp dụng ngay sau khi xác nhận bằng nút nhấn 3.
+    \item Hệ thống phản hồi nút nhấn ổn định, không xảy ra hiện tượng nhận nhiều lần khi bấm nhờ bộ lọc dội 3 mẫu liên tiếp, đồng thời hỗ trợ giữ nút \texttt{SET} quá $1\text{ s}$ để tăng nhanh giá trị cài đặt.
+    \item Ở Mode 1, hai trục đường chuyển pha đèn giao thông và đếm ngược đồng bộ trên 4 LED 7 đoạn theo đúng bộ giá trị \texttt{red\_value}, \texttt{yellow\_value}, \texttt{green\_value}.
+    \item Ở Mode 2, 3, 4, cụm LED tương ứng nhấp nháy ở tần số $2\text{ Hz}$; khi lưu giá trị mới bằng nút \texttt{SAVE}, ràng buộc thời gian giữa 3 màu đèn được tự động cân bằng trước khi quay về Mode 1.
 \end{itemize}

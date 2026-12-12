@@ -2,22 +2,32 @@
 
 \textbf{Mục tiêu \& Yêu cầu:}
 \begin{itemize}
-    \item Tích hợp LED 7 đoạn (Anode chung) vào hệ thống đèn giao thông ngã tư 4 hướng từ Bài tập 3 (Exercise 3).
-    \item Sử dụng hàm \texttt{display7SEG(int num)} đã xây dựng ở Bài tập 4 để hiển thị giá trị đếm ngược thời gian (countdown timer) của từng chu kỳ đèn giao thông theo từng giây.
-    \item Đồng bộ hiển thị LED 7 đoạn tương ứng với các trạng thái của hệ thống đèn giao thông:
+    \item Tích hợp LED 7 đoạn Anode chung vào hệ thống đèn giao thông ngã tư 4 hướng để hiển thị thời gian đếm ngược của trục Bắc - Nam thông qua hàm \texttt{display7SEG(int num)} từ Exercise 4.
+    \item Đồng bộ bộ đếm \texttt{ns\_count} với 4 trạng thái đèn giao thông của trục Bắc - Nam và Đông - Tây:
     \begin{itemize}
-        \item Đèn \texttt{RED}: Đếm ngược từ $5 \rightarrow 1$ (sáng 5 giây).
-        \item Đèn \texttt{GREEN}: Đếm ngược từ $3 \rightarrow 1$ (sáng 3 giây).
-        \item Đèn \texttt{YELLOW}: Đếm ngược từ $2 \rightarrow 1$ (sáng 2 giây).
+        \item Đèn \texttt{RED} trục Bắc - Nam: đếm ngược từ $5 \rightarrow 1$ trong $5$ giây (trong lúc đó trục Đông - Tây sáng \texttt{GREEN} $3$ giây rồi chuyển \texttt{YELLOW} $2$ giây).
+        \item Đèn \texttt{GREEN} trục Bắc - Nam: đếm ngược từ $3 \rightarrow 1$ trong $3$ giây (trục Đông - Tây sáng \texttt{RED}).
+        \item Đèn \texttt{YELLOW} trục Bắc - Nam: đếm ngược từ $2 \rightarrow 1$ trong $2$ giây (trục Đông - Tây tiếp tục sáng \texttt{RED}).
     \end{itemize}
-    \item Cập nhật giá trị đếm và độ trễ chuyển đổi mỗi giây thông qua hàm \texttt{HAL\_Delay(1000)}.
+    \item Cập nhật giá trị đếm ngược mỗi giây bằng hàm \texttt{HAL\_Delay(1000)}.
 \end{itemize}
+
+\vspace{0.3cm}
+
+\textbf{Kết quả mô phỏng}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=10.5cm]{Picture/lab1_ex5.png}
+    \caption{Kết quả mô phỏng đèn giao thông ngã tư tích hợp đếm ngược LED 7 đoạn trên Proteus}
+    \label{fig:lab1_ex5}
+\end{figure}
 
 \vspace{0.3cm}
 
 \textbf{Mã nguồn}
 
-\begin{lstlisting}[language=C, breaklines=true, caption={Chương trình điều khiển đèn giao thông tích hợp đếm ngược trên LED 7 đoạn}]
+\begin{lstlisting}[language=C, breaklines=true, caption={Chương trình điều khiển đèn giao thông tích hợp đếm ngược trên LED 7 đoạn}, label={lst:lab1_ex5_code}]
 const uint8_t segment_code[10] = {
     0x40, // 0: a,b,c,d,e,f on (g off)
     0x79, // 1: b,c on
@@ -44,8 +54,8 @@ void display7SEG(int num) {
     HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, (code & (1 << 5)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
     HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, (code & (1 << 6)) ? GPIO_PIN_SET : GPIO_PIN_RESET);
 }
-void setTrafficLight(uint8_t ns_r, uint8_t ns_y, uint8_t ns_g,uint8_t ew_r, uint8_t ew_y, uint8_t ew_g) {
 
+void setTrafficLight(uint8_t ns_r, uint8_t ns_y, uint8_t ns_g, uint8_t ew_r, uint8_t ew_y, uint8_t ew_g) {
     HAL_GPIO_WritePin(GPIOA, N_RED_Pin | S_RED_Pin,       ns_r ? LED_ON : LED_OFF);
     HAL_GPIO_WritePin(GPIOA, N_YELLOW_Pin | S_YELLOW_Pin, ns_y ? LED_ON : LED_OFF);
     HAL_GPIO_WritePin(GPIOA, N_GREEN_Pin | S_GREEN_Pin,   ns_g ? LED_ON : LED_OFF);
@@ -55,64 +65,62 @@ void setTrafficLight(uint8_t ns_r, uint8_t ns_y, uint8_t ns_g,uint8_t ew_r, uint
     HAL_GPIO_WritePin(GPIOA, E_GREEN_Pin | W_GREEN_Pin,   ew_g ? LED_ON : LED_OFF);
 }
 
-
-
 /* USER CODE BEGIN 2 */
-  TrafficState_t state = ST_NS_RED_EW_GREEN;
-  int ns_count = 5;
-  /* USER CODE END 2 */
+TrafficState_t state = ST_NS_RED_EW_GREEN;
+int ns_count = 5;
+/* USER CODE END 2 */
 
-  /* Infinite loop */
-  /* USER CODE BEGIN WHILE */
-    while (1)
-    {
-        switch (state) {
-            case ST_NS_RED_EW_GREEN:
-                setTrafficLight(1, 0, 0,  0, 0, 1);
-                break;
-            case ST_NS_RED_EW_YELLOW:
-                setTrafficLight(1, 0, 0,  0, 1, 0);
-                break;
-            case ST_NS_GREEN_EW_RED:
-                setTrafficLight(0, 0, 1,  1, 0, 0);
-                break;
-            case ST_NS_YELLOW_EW_RED:
-                setTrafficLight(0, 1, 0,  1, 0, 0);
-                break;
-        }
-
-        display7SEG(ns_count);
-        HAL_Delay(1000);
-
-        ns_count--;
-        switch (state) {
-            case ST_NS_RED_EW_GREEN:
-                if (ns_count == 2) {
-                    state = ST_NS_RED_EW_YELLOW;
-                }
-                break;
-            case ST_NS_RED_EW_YELLOW:
-                if (ns_count == 0) {
-                    state = ST_NS_GREEN_EW_RED;
-                    ns_count = 3;
-                }
-                break;
-            case ST_NS_GREEN_EW_RED:
-                if (ns_count == 0) {
-                    state = ST_NS_YELLOW_EW_RED;
-                    ns_count = 2;
-                }
-                break;
-            case ST_NS_YELLOW_EW_RED:
-                if (ns_count == 0) {
-                    state = ST_NS_RED_EW_GREEN;
-                    ns_count = 5;
-                }
-                break;
-        }
-      /* USER CODE END WHILE */
-
-      /* USER CODE BEGIN 3 */
+/* Infinite loop */
+/* USER CODE BEGIN WHILE */
+while (1)
+{
+    switch (state) {
+        case ST_NS_RED_EW_GREEN:
+            setTrafficLight(1, 0, 0,  0, 0, 1);
+            break;
+        case ST_NS_RED_EW_YELLOW:
+            setTrafficLight(1, 0, 0,  0, 1, 0);
+            break;
+        case ST_NS_GREEN_EW_RED:
+            setTrafficLight(0, 0, 1,  1, 0, 0);
+            break;
+        case ST_NS_YELLOW_EW_RED:
+            setTrafficLight(0, 1, 0,  1, 0, 0);
+            break;
     }
-    /* USER CODE END 3 */
+
+    display7SEG(ns_count);
+    HAL_Delay(1000);
+
+    ns_count--;
+    switch (state) {
+        case ST_NS_RED_EW_GREEN:
+            if (ns_count == 2) {
+                state = ST_NS_RED_EW_YELLOW;
+            }
+            break;
+        case ST_NS_RED_EW_YELLOW:
+            if (ns_count == 0) {
+                state = ST_NS_GREEN_EW_RED;
+                ns_count = 3;
+            }
+            break;
+        case ST_NS_GREEN_EW_RED:
+            if (ns_count == 0) {
+                state = ST_NS_YELLOW_EW_RED;
+                ns_count = 2;
+            }
+            break;
+        case ST_NS_YELLOW_EW_RED:
+            if (ns_count == 0) {
+                state = ST_NS_RED_EW_GREEN;
+                ns_count = 5;
+            }
+            break;
+    }
+    /* USER CODE END WHILE */
+
+    /* USER CODE BEGIN 3 */
+}
+/* USER CODE END 3 */
 \end{lstlisting}

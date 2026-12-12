@@ -1,23 +1,28 @@
 \subsection{Exercise 4 - Lab 1}
 
 \textbf{Mục tiêu \& Yêu cầu:}
-Thêm duy nhất một LED 7 đoạn vào sơ đồ nguyên lý của Bài tập 3 (Exercise 3). Linh kiện này có thể tìm thấy trong Proteus với từ khóa \texttt{7SEG-COM-ANODE}. Đối với linh kiện này, chân chung (Anode chung) phải được nối với nguồn dương (VCC), còn các chân điều khiển đoạn LED được kết nối với các chân từ \texttt{PB0} đến \texttt{PB6} của STM32. Do đó, để làm sáng một đoạn LED trên LED 7 đoạn này, chân vi điều khiển STM32 tương ứng phải ở mức logic 0 ($0\text{V}$).
-
-
-\vspace{0.3cm}
-
-\textbf{Report 1: Sơ đồ nguyên lý (Schematic)}
-
-\begin{center}
-    \includegraphics[width=9cm]{Picture/lab1_ex4.png}\\[0.2cm]
-    {\small \textit{Hình : Sơ đồ mạch mô phỏng Proteus )}}
-\end{center}
+\begin{itemize}
+    \item Bổ sung một đèn LED 7 đoạn loại \texttt{7SEG-COM-ANODE} vào mạch đèn giao thông ngã tư (12 đèn LED điều khiển qua 12 chân \texttt{PA4}--\texttt{PA15} nối qua điện trở hạn dòng $220\,\Omega$, tích cực mức cao).
+    \item Chân Anode chung của LED 7 đoạn nối nguồn $+3.3\text{ V}$, còn 7 chân điều khiển đoạn \texttt{a}--\texttt{g} nối lần lượt vào \texttt{PB0}--\texttt{PB6}. Để một đoạn LED phát sáng, chân GPIO tương ứng cần xuất mức logic $0$ (\texttt{GPIO\_PIN\_RESET}).
+    \item Xây dựng hàm \texttt{display7SEG(int num)} hiển thị các chữ số từ $0$ đến $9$ thông qua bảng mã đoạn \texttt{segment\_code[10]}.
+\end{itemize}
 
 \vspace{0.3cm}
 
-\textbf{Report 2: Mã nguồn hàm display7SEG}
+\textbf{Report 1: Sơ đồ nguyên lý}
 
-\begin{lstlisting}[language=C, breaklines=true, caption={Mã nguồn hàm display7SEG}]
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=10.5cm]{Picture/lab1_ex4.png}
+    \caption{Sơ đồ mạch đèn giao thông tích hợp LED 7 đoạn trên Proteus}
+    \label{fig:lab1_ex4}
+\end{figure}
+
+\vspace{0.3cm}
+
+\textbf{Report 2: Mã nguồn hàm \texttt{display7SEG}}
+
+\begin{lstlisting}[language=C, breaklines=true, caption={Mã nguồn hàm display7SEG}, label={lst:lab1_ex4_code}]
 void display7SEG(int num) {
     if (num < 0 || num > 9) return;
 

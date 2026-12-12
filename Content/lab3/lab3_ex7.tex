@@ -1,46 +1,75 @@
 \subsection{Exercise 7 - Lab 3}
 
-Yêu cầu: Bổ sung mã nguồn cho chế độ \texttt{MODE\_2} (Chỉnh sửa thời gian đèn Đỏ) cho phép sử dụng nút nhấn thứ hai để tăng giá trị thời gian và nút nhấn thứ ba để xác nhận lưu giá trị mới cho đèn Đỏ.
+\textbf{Yêu cầu:} Bổ sung mã nguồn cho Mode 2 (\texttt{mode == 2}) cho phép dùng nút nhấn thứ hai (\texttt{SET}) tăng thời gian đèn Đỏ và nút nhấn thứ ba (\texttt{SAVE}) xác nhận lưu giá trị mới.
 
-Nguyên lý hoạt động trong trạng thái \texttt{MODE\_2}:
+\textbf{Nguyên lý xử lý trong Mode 2}
 \begin{enumerate}
-    \item Toàn bộ 4 LED Đỏ nhấp nháy với tần số $2\text{ Hz}$ (chu kỳ $500\text{ ms}$, đảo trạng thái mỗi $250\text{ ms}$).
-    \item Hai LED 7 đoạn thứ nhất hiển thị số chế độ là \texttt{02}, hai LED 7 đoạn còn lại hiển thị giá trị thời gian tạm thời \texttt{temp\_red}.
-    \item Khi nhấn \texttt{BUTTON 2} (\texttt{is\_button\_pressed(1)}), giá trị \texttt{temp\_red} tăng thêm 1 đơn vị. Nếu vượt quá 99, giá trị tự động quay về 1.
-    \item Khi nhấn \texttt{BUTTON 3} (\texttt{is\_button\_pressed(2)}), hệ thống cập nhật \texttt{red\_duration = temp\_red} để áp dụng khi quay lại chế độ bình thường.
+    \item Khi chuyển sang Mode 2, biến tạm \texttt{red\_temp} được nạp bằng \texttt{red\_value}. Toàn bộ đèn Đỏ (\texttt{R0}, \texttt{R1}) nhấp nháy $2\text{ Hz}$; hai LED 7 đoạn đầu hiển thị \texttt{red\_temp}, hai LED sau hiển thị mã \texttt{02}.
+    \item Hàm \texttt{UpdateDurationValue()} quản lý FSM cho nút \texttt{SET} (\texttt{buttonState[1]}): mỗi lần nhấn đơn hoặc nhấn giữ quá $1\text{ s}$ (tự lặp mỗi $500\text{ ms}$) sẽ gọi \texttt{increaseTempValue()} để tăng \texttt{red\_temp} thêm $1$ (vượt $99$ quay về $1$).
+    \item Khi nhấn nút \texttt{SAVE} (\texttt{buttonState[2]}), hàm \texttt{setDurationValue()} lưu \texttt{red\_value = red\_temp}. Để bảo đảm quy luật giao thông $\text{Đỏ} = \text{Vàng} + \text{Xanh}$ và $\text{Đỏ} > \text{Vàng}$, nếu \texttt{red\_value <= yellow\_value} thì hệ thống tự điều chỉnh \texttt{red\_value = yellow\_value + 1}, sau đó tính lại \texttt{green\_value = red\_value - yellow\_value}.
 \end{enumerate}
 
-\textbf{Mã nguồn Cài đặt}
-\begin{lstlisting}[language=C, caption={Xử lý tăng và lưu thời gian đèn Đỏ trong MODE\_2}]
-case MODE_2:
-    // Nhap nhay 4 LED Do voi tan so 2Hz (moi 250ms dao trang thai)
-    if (timer1_flag == 1) {
-        setTimer1(250);
-        toggleRedLEDs();
+\textbf{Mã nguồn cài đặt (\texttt{input\_processing.c})}
+
+\begin{lstlisting}[language=C, caption={FSM xử lý nút nhấn SET/SAVE và cập nhật thời gian đèn Đỏ trong input\_processing.c}, label={lst:lab3_ex7_red}]
+void UpdateDurationValue() {
+    switch (buttonState[1]) {
+        case BUTTON_RELEASED:
+            if (is_button_pressed(1)) {
+                buttonState[1] = BUTTON_PRESSED;
+                increaseTempValue();
+            }
+            break;
+        case BUTTON_PRESSED:
+            if (!is_button_pressed(1)) {
+                buttonState[1] = BUTTON_RELEASED;
+            } else if (is_button_pressed_1s(1)) {
+                buttonState[1] = BUTTON_PRESSED_MORE_THAN_1_SECOND;
+                increaseTempValue();
+            }
+            break;
+        case BUTTON_PRESSED_MORE_THAN_1_SECOND:
+            if (!is_button_pressed(1)) {
+                buttonState[1] = BUTTON_RELEASED;
+            } else if (is_button_hold(1)) {
+                reset_flagForButtonHold(1);
+                increaseTempValue();
+            }
+            break;
     }
 
-    // Cap nhat bo dem hien thi: Mode 02 va gia tri temp_red
-    updateClockBuffer(2, temp_red);
-
-    // Nut nhan 2: Tang gia tri thoi gian den Do (1 - 99)
-    if (is_button_pressed(1)) {
-        temp_red++;
-        if (temp_red > 99) {
-            temp_red = 1;
-        }
+    switch (buttonState[2]) {
+        case BUTTON_RELEASED:
+            if (is_button_pressed(2)) {
+                buttonState[2] = BUTTON_PRESSED;
+                setDurationValue();
+            }
+            break;
+        case BUTTON_PRESSED:
+        case BUTTON_PRESSED_MORE_THAN_1_SECOND:
+            if (!is_button_pressed(2)) {
+                buttonState[2] = BUTTON_RELEASED;
+            }
+            break;
+        default:
+            break;
     }
+}
 
-    // Nut nhan 3: Xac nhan luu gia tri moi cho den Do
-    if (is_button_pressed(2)) {
-        red_duration = temp_red;
-    }
+// Nhanh xu ly Mode 2 trong increaseTempValue()
+case 2:
+    red_temp++;
+    if (red_temp > 99) red_temp = 1;
+    break;
 
-    // Nut nhan 1: Chuyen sang MODE_3
-    if (is_button_pressed(0)) {
-        mode = MODE_3;
-        temp_amber = amber_duration;
-        turnOffAllLEDs();
-        setTimer1(250);
+// Nhanh xu ly Mode 2 trong setDurationValue()
+case 2:
+    red_value = red_temp;
+    if (red_value <= yellow_value) {
+        red_value = yellow_value + 1;
+        red_temp = red_value;
     }
+    green_value = red_value - yellow_value;
+    green_temp = green_value;
     break;
 \end{lstlisting}

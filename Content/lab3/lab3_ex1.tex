@@ -1,85 +1,84 @@
 % !TEX root = ../../main.tex
 \subsection{Exercise 1 - Lab 3}
 
-Yêu cầu: Thiết kế và phác thảo Máy trạng thái hữu hạn (FSM) cho hệ thống đèn giao thông tại ngã tư đáp ứng các yêu cầu sau:
+\textbf{Yêu cầu:} Thiết kế FSM cho hệ thống đèn giao thông ngã tư đáp ứng các thông số sau:
 \begin{itemize}
-    \item Điều khiển 12 đèn LED (4 Đỏ, 4 Vàng, 4 Xanh) và 4 LED 7 đoạn (2 LED hiển thị giá trị thời gian, 2 LED hiển thị chế độ hoạt động).
+    \item Điều khiển 12 đèn LED (4 Đỏ, 4 Vàng, 4 Xanh) cho 2 trục đường và 4 LED 7 đoạn (hiển thị thời gian đếm ngược ở Mode 1, hoặc hiển thị giá trị thời gian tạm cùng mã chế độ ở Mode 2, 3, 4).
     \item Sử dụng 3 nút nhấn:
     \begin{itemize}
-        \item \textbf{Button 1}: Chuyển đổi giữa các chế độ (Mode 1 $\rightarrow$ Mode 2 $\rightarrow$ Mode 3 $\rightarrow$ Mode 4 $\rightarrow$ Mode 1).
-        \item \textbf{Button 2}: Tăng giá trị thời gian cài đặt ($1 \rightarrow 99$).
-        \item \textbf{Button 3}: Lưu (Set) giá trị thời gian vừa cài đặt.
+        \item \textbf{Button 1 (\texttt{MODE}):} Chuyển đổi luân phiên 4 chế độ (Mode 1 $\rightarrow$ Mode 2 $\rightarrow$ Mode 3 $\rightarrow$ Mode 4 $\rightarrow$ Mode 1).
+        \item \textbf{Button 2 (\texttt{SET}):} Tăng giá trị thời gian cài đặt tạm thời trong miền $1 \rightarrow 99$ (hỗ trợ nhấn đơn và nhấn giữ trên $1\text{ s}$ để tự động tăng mỗi $500\text{ ms}$).
+        \item \textbf{Button 3 (\texttt{SAVE}):} Xác nhận lưu giá trị thời gian mới vào cấu hình chính.
     \end{itemize}
 \end{itemize}
 
-\textbf{Mô tả Tín hiệu và Trạng thái FSM
-}
-\textbf{Tín hiệu Input / Output}
+\textbf{Mô tả tín hiệu và trạng thái FSM}
+
+\textit{Tín hiệu Input / Output:}
 \begin{itemize}
-    \item \textbf{Inputs}: \texttt{is\_button\_pressed(0)} (Button 1), \texttt{is\_button\_pressed(1)} (Button 2), \texttt{is\_button\_pressed(2)} (Button 3).
-    \item \textbf{Outputs}: Trạng thái hiển thị 12 LED giao thông, mã chế độ (\texttt{MODE\_01} đến \texttt{MODE\_04}) và giá trị thời gian đếm ngược/cài đặt trên 4 LED 7 đoạn.
+    \item \textbf{Input:} \texttt{is\_button\_pressed(0)} (\texttt{MODE}), \texttt{is\_button\_pressed(1)} cùng \texttt{is\_button\_pressed\_1s(1)}, \texttt{is\_button\_hold(1)} (\texttt{SET}), và \texttt{is\_button\_pressed(2)} (\texttt{SAVE}).
+    \item \textbf{Output:} Trạng thái 6 đường điều khiển cho 12 LED giao thông (\texttt{R0}, \texttt{Y0}, \texttt{G0}, \texttt{R1}, \texttt{Y1}, \texttt{G1}) và dữ liệu hiển thị trên 4 LED 7 đoạn thông qua mảng \texttt{time\_buffer[4]}.
 \end{itemize}
 
-\textbf{Chi tiết các trạng thái}
+\textit{Chi tiết 4 chế độ hoạt động:}
 \begin{enumerate}
-    \item \textbf{MODE 1 - Chế độ tự động:}
+    \item \textbf{Mode 1 -- Chế độ tự động (\texttt{mode = 1}):}
     \begin{itemize}
-        \item \textit{Hành vi}: Hệ thống đèn giao thông chuyển màu tự động theo chu kỳ (Đỏ - Xanh - Vàng). LED 7 đoạn hiển thị thời gian đếm ngược của mỗi làn đường.
-        \item \textit{Chuyển trạng thái}: Khi bấm \texttt{Button 1}, FSM chuyển sang \textbf{MODE 2}.
-    \end{itemize}
-    
-    \item \textbf{MODE 2 - Cài đặt thời gian đèn Đỏ:}
-    \begin{itemize}
-        \item \textit{Hành vi}: Tất cả đèn Đỏ nhấp nháy ở tần số $2\text{Hz}$. 2 LED 7 đoạn hiển thị mã Mode \texttt{02}, 2 LED còn lại hiển thị giá trị thời gian đèn Đỏ đang chỉnh.
-        \item \textit{Thao tác}: Bấm \texttt{Button 2} để tăng thời gian ($1 \rightarrow 99$), bấm \texttt{Button 3} để lưu giá trị.
-        \item \textit{Chuyển trạng thái}: Khi bấm \texttt{Button 1}, FSM chuyển sang \textbf{MODE 3}.
+        \item Hệ thống chạy tuần tự 4 trạng thái đèn giao thông cho 2 trục đường theo các biến \texttt{red\_value}, \texttt{yellow\_value}, \texttt{green\_value} (mặc định $5\text{ s}$, $2\text{ s}$, $3\text{ s}$). Hai LED 7 đoạn đầu hiển thị thời gian đếm ngược \texttt{count1} của trục 1, hai LED 7 đoạn sau hiển thị \texttt{count2} của trục 2.
+        \item Nhấn \texttt{Button 1} để chuyển sang Mode 2.
     \end{itemize}
 
-    \item \textbf{MODE 3 - Cài đặt thời gian đèn Vàng:}
+    \item \textbf{Mode 2 -- Chỉnh thời gian đèn Đỏ (\texttt{mode = 2}):}
     \begin{itemize}
-        \item \textit{Hành vi}: Tất cả đèn Vàng nhấp nháy ở tần số $2\text{Hz}$. 2 LED 7 đoạn hiển thị mã Mode \texttt{03}, 2 LED còn lại hiển thị giá trị thời gian đèn Vàng.
-        \item \textit{Thao tác}: Bấm \texttt{Button 2} để tăng thời gian, bấm \texttt{Button 3} để lưu giá trị.
-        \item \textit{Chuyển trạng thái}: Khi bấm \texttt{Button 1}, FSM chuyển sang \textbf{MODE 4}.
+        \item Toàn bộ LED Đỏ nhấp nháy ở tần số $2\text{ Hz}$ (đảo trạng thái mỗi $250\text{ ms}$). Hai LED 7 đoạn đầu hiển thị giá trị tạm \texttt{red\_temp}, hai LED sau hiển thị mã chế độ \texttt{02}.
+        \item Nhấn \texttt{Button 2} để tăng \texttt{red\_temp} ($1 \rightarrow 99$), nhấn \texttt{Button 3} để lưu vào \texttt{red\_value} (đồng thời tự động cập nhật \texttt{green\_value = red\_value - yellow\_value}). Nhấn \texttt{Button 1} để chuyển sang Mode 3.
     \end{itemize}
 
-    \item \textbf{MODE 4 - Cài đặt thời gian đèn Xanh:}
+    \item \textbf{Mode 3 -- Chỉnh thời gian đèn Vàng (\texttt{mode = 3}):}
     \begin{itemize}
-        \item \textit{Hành vi}: Tất cả đèn Xanh nhấp nháy ở tần số $2\text{Hz}$. 2 LED 7 đoạn hiển thị mã Mode \texttt{04}, 2 LED còn lại hiển thị giá trị thời gian đèn Xanh.
-        \item \textit{Thao tác}: Bấm \texttt{Button 2} để tăng thời gian, bấm \texttt{Button 3} để lưu giá trị.
-        \item \textit{Chuyển trạng thái}: Khi bấm \texttt{Button 1}, FSM quay trở lại \textbf{MODE 1}.
+        \item Toàn bộ LED Vàng nhấp nháy ở tần số $2\text{ Hz}$. Hai LED 7 đoạn đầu hiển thị \texttt{yellow\_temp}, hai LED sau hiển thị \texttt{03}.
+        \item Nhấn \texttt{Button 2} để tăng \texttt{yellow\_temp}, nhấn \texttt{Button 3} để lưu vào \texttt{yellow\_value} và cập nhật lại \texttt{red\_value = green\_value + yellow\_value}. Nhấn \texttt{Button 1} để chuyển sang Mode 4.
+    \end{itemize}
+
+    \item \textbf{Mode 4 -- Chỉnh thời gian đèn Xanh (\texttt{mode = 4}):}
+    \begin{itemize}
+        \item Toàn bộ LED Xanh nhấp nháy ở tần số $2\text{ Hz}$. Hai LED 7 đoạn đầu hiển thị \texttt{green\_temp}, hai LED sau hiển thị \texttt{04}.
+        \item Nhấn \texttt{Button 2} để tăng \texttt{green\_temp}, nhấn \texttt{Button 3} để lưu vào \texttt{green\_value} và cập nhật lại \texttt{red\_value = green\_value + yellow\_value}. Nhấn \texttt{Button 1} để quay về Mode 1 và khởi tạo lại chu kỳ đếm bằng \texttt{resetCountValue()}.
     \end{itemize}
 \end{enumerate}
 
 \textbf{Bảng chuyển trạng thái và sơ đồ FSM}
+
 \begin{table}[htbp]
 \centering
+\small
 \caption{Bảng chuyển đổi trạng thái của FSM theo sự kiện nút nhấn}
 \label{tab:fsm_transition}
-\begin{tabular}{|c|c|c|c|}
+\begin{tabularx}{\textwidth}{|c|c|c|X|}
 \hline
 \textbf{Hiện tại} & \textbf{Đầu vào} & \textbf{Kế tiếp} & \textbf{Hành động} \\ \hline
-\texttt{MODE\_1} & Press Button 1 & \texttt{MODE\_2} & Bật nháy LED Đỏ 2Hz, hiển thị Mode 02 \\ \hline
-\texttt{MODE\_2} & Press Button 2 & \texttt{MODE\_2} & Tăng giá trị tạm thời \texttt{temp\_red\_time} \\ \hline
-\texttt{MODE\_2} & Press Button 3 & \texttt{MODE\_2} & Lưu \texttt{red\_time = temp\_red\_time} \\ \hline
-\texttt{MODE\_2} & Press Button 1 & \texttt{MODE\_3} & Bật nháy LED Vàng 2Hz, hiển thị Mode 03 \\ \hline
-\texttt{MODE\_3} & Press Button 2 & \texttt{MODE\_3} & Tăng giá trị tạm thời \texttt{temp\_amber\_time} \\ \hline
-\texttt{MODE\_3} & Press Button 3 & \texttt{MODE\_3} & Lưu \texttt{amber\_time = temp\_amber\_time} \\ \hline
-\texttt{MODE\_3} & Press Button 1 & \texttt{MODE\_4} & Bật nháy LED Xanh 2Hz, hiển thị Mode 04 \\ \hline
-\texttt{MODE\_4} & Press Button 2 & \texttt{MODE\_4} & Tăng giá trị tạm thời \texttt{temp\_green\_time} \\ \hline
-\texttt{MODE\_4} & Press Button 3 & \texttt{MODE\_4} & Lưu \texttt{green\_time = temp\_green\_time} \\ \hline
-\texttt{MODE\_4} & Press Button 1 & \texttt{MODE\_1} & Cập nhật chu kỳ mới và chạy tự động \\ \hline
-\end{tabular}
+Mode 1 & Nhấn Button 1 & Mode 2 & Nạp \texttt{red\_temp = red\_value}, nháy LED Đỏ $2\text{ Hz}$, hiển thị mã \texttt{02} \\ \hline
+Mode 2 & Nhấn/giữ Button 2 & Mode 2 & Tăng giá trị tạm \texttt{red\_temp} ($1 \rightarrow 99$) \\ \hline
+Mode 2 & Nhấn Button 3 & Mode 2 & Lưu \texttt{red\_value = red\_temp} và cân bằng \texttt{green\_value} \\ \hline
+Mode 2 & Nhấn Button 1 & Mode 3 & Nạp \texttt{yellow\_temp = yellow\_value}, nháy LED Vàng $2\text{ Hz}$, hiển thị mã \texttt{03} \\ \hline
+Mode 3 & Nhấn/giữ Button 2 & Mode 3 & Tăng giá trị tạm \texttt{yellow\_temp} ($1 \rightarrow 99$) \\ \hline
+Mode 3 & Nhấn Button 3 & Mode 3 & Lưu \texttt{yellow\_value = yellow\_temp} và cập nhật \texttt{red\_value} \\ \hline
+Mode 3 & Nhấn Button 1 & Mode 4 & Nạp \texttt{green\_temp = green\_value}, nháy LED Xanh $2\text{ Hz}$, hiển thị mã \texttt{04} \\ \hline
+Mode 4 & Nhấn/giữ Button 2 & Mode 4 & Tăng giá trị tạm \texttt{green\_temp} ($1 \rightarrow 99$) \\ \hline
+Mode 4 & Nhấn Button 3 & Mode 4 & Lưu \texttt{green\_value = green\_temp} và cập nhật \texttt{red\_value} \\ \hline
+Mode 4 & Nhấn Button 1 & Mode 1 & Gọi \texttt{resetCountValue()} và chạy tự động theo chu kỳ mới \\ \hline
+\end{tabularx}
 \end{table}
 
 \begin{figure}[htbp]
 \centering
-\begin{tikzpicture}[->, >=stealth', shorten >=1pt, auto, node distance=4cm, semithick,
+\begin{tikzpicture}[->, >=stealth', shorten >=1pt, auto, node distance=4.2cm, semithick,
     state/.style={circle, draw=blue!80, fill=blue!10, thick, minimum size=2.2cm, align=center, font=\small\bfseries}]
 
     % Nodes
     \node[state] (m1) {\texttt{MODE 1}\\Normal};
     \node[state] (m2) [right of=m1] {\texttt{MODE 2}\\Modify\\Red};
-    \node[state] (m3) [below of=m2] {\texttt{MODE 3}\\Modify\\Amber};
+    \node[state] (m3) [below of=m2] {\texttt{MODE 3}\\Modify\\Yellow};
     \node[state] (m4) [below of=m1] {\texttt{MODE 4}\\Modify\\Green};
 
     % Transitions
@@ -89,11 +88,11 @@ Yêu cầu: Thiết kế và phác thảo Máy trạng thái hữu hạn (FSM) c
           (m4) edge [bend left] node [left]  {Button 1} (m1);
 
     % Self loops
-    \path (m2) edge [loop above] node [align=center] {Button 2: Inc\\Button 3: Set} (m2)
-          (m3) edge [loop right] node [align=center] {Button 2: Inc\\Button 3: Set} (m3)
-          (m4) edge [loop below] node [align=center] {Button 2: Inc\\Button 3: Set} (m4);
+    \path (m2) edge [loop above] node [align=center] {Button 2: Inc\\Button 3: Save} (m2)
+          (m3) edge [loop right] node [align=center] {Button 2: Inc\\Button 3: Save} (m3)
+          (m4) edge [loop below] node [align=center] {Button 2: Inc\\Button 3: Save} (m4);
 
 \end{tikzpicture}
-\caption{Sơ đồ chuyển trạng thái (FSM) cho hệ thống đèn giao thông}
+\caption{Sơ đồ chuyển trạng thái FSM cho hệ thống đèn giao thông}
 \label{fig:fsm_diagram}
 \end{figure}

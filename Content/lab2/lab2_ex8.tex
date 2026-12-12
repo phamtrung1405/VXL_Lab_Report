@@ -2,19 +2,20 @@
 
 \textbf{Mục tiêu \& Yêu cầu:}
 \begin{itemize}
-    \item Di chuyển hoàn toàn hàm quét LED \texttt{update7SEG()} từ hàm ngắt Timer ra ngoài vòng lặp \texttt{while(1)} trong hàm chính \texttt{main()}.
-    \item Đảm bảo hàm ngắt Timer Callback lúc này chỉ được sử dụng duy nhất cho việc xử lý đếm lùi các timer phần mềm (\texttt{timer\_run()}).
-    \item Mọi xử lý hoặc tính toán phức tạp phải được đưa vào vòng lặp \texttt{while(1)} để tối ưu hóa thời gian phục vụ ngắt, tránh xung đột ngắt.
+    \item Chuyển hẳn tác vụ quét 4 LED 7 đoạn \texttt{update7SEG(index\_led)} từ hàm ngắt Timer ra vòng lặp \texttt{while(1)} thông qua kênh Software Timer riêng (mở rộng lên 3 kênh: \texttt{timer[0]} $250\text{ ms}$, \texttt{timer[1]} $500\text{ ms}$, \texttt{timer[2]} $1000\text{ ms}$).
+    \item Giữ hàm ngắt \texttt{HAL\_TIM\_PeriodElapsedCallback} gọn nhất có thể, chỉ gọi duy nhất \texttt{timer\_run()}.
 \end{itemize}
 
 \vspace{0.3cm}
 
-\textbf{Report 1: Sơ đồ nguyên lý (Schematic)}
+\textbf{Report 1: Sơ đồ nguyên lý}
 
-\begin{center}
-    \includegraphics[width=13cm]{Picture/lab2_ex8.png}\\[0.2cm]
-    {\small \textit{Hình 2.3: Sơ đồ mạch mô phỏng hệ thống trên Proteus}}
-\end{center}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=13cm]{Picture/lab2_ex8.png}
+    \caption{Sơ đồ mạch mô phỏng đồng hồ số 4 LED 7 đoạn trên Proteus}
+    \label{fig:lab2_ex8}
+\end{figure}
 
 \vspace{0.3cm}
 
@@ -33,16 +34,16 @@ HAL_TIM_Base_Start_IT(&htim2);
 /* USER CODE BEGIN WHILE */
 while (1)
 {
-    if (timer_flag[0] == 1){
+    if (timer_flag[0] == 1) {
         HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6|GPIO_PIN_7|GPIO_PIN_8|GPIO_PIN_9, GPIO_PIN_SET);
         update7SEG(index_led);
         setTimer(0, 250);
     }
-    if (timer_flag[1] == 1){
+    if (timer_flag[1] == 1) {
         HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_4);
         setTimer(1, 500);
     }
-    if (timer_flag[2] == 1){
+    if (timer_flag[2] == 1) {
         HAL_GPIO_TogglePin(LED_RED_GPIO_Port, LED_RED_Pin);
 
         second++;
@@ -63,8 +64,8 @@ while (1)
 }
 /* USER CODE END WHILE */
 
-void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim){
-    if (htim->Instance == TIM2){
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
+    if (htim->Instance == TIM2) {
         timer_run();
     }
 }

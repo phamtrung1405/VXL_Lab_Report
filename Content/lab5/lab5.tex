@@ -53,24 +53,26 @@ Cả hai ngắt \texttt{TIM2\_IRQn} và \texttt{USART2\_IRQn} đều được k�
 
 \begin{table}[htbp]
 \centering
+\small
 \caption{Thông số cấu hình chân và ngoại vi của hệ thống Lab 5 trên STM32F103C6}
 \label{tab:lab5_periph}
 \begin{tabularx}{\textwidth}{|l|l|X|X|}
 \hline
 \textbf{Ngoại vi} & \textbf{Chân} & \textbf{Thông số cấu hình} & \textbf{Chức năng} \\ \hline
-\texttt{USART2} & \texttt{PA2}, \texttt{PA3} & Chế độ bất đồng bộ \texttt{UART\_MODE\_TX\_RX}, $9600\text{ bps}$, $8$ bit dữ liệu, không parity, $1$ bit dừng, oversampling $16$, bật ngắt \texttt{USART2\_IRQn} & Chân \texttt{PA2} phát dữ liệu TX và chân \texttt{PA3} nhận dữ liệu RX giao tiếp với Virtual Terminal \\ \hline
-\texttt{ADC1} & \texttt{PA0} & Kênh \texttt{ADC\_CHANNEL\_0}, rank $1$, chuyển đổi liên tục \texttt{ContinuousConvMode = ENABLE}, căn lề phải \texttt{ADC\_DATAALIGN\_RIGHT}, khởi kích phần mềm, thời gian lấy mẫu $1.5$ chu kỳ, độ phân giải $12$ bit & Đọc điện áp tương tự ngõ ra mạch lặp điện áp từ biến trở mô phỏng cảm biến \\ \hline
+\texttt{USART2} & \texttt{PA2}, \texttt{PA3} & Chế độ bất đồng bộ \texttt{UART\_MODE\_TX\_RX}, $9600\text{ bps}$, $8$ bit dữ liệu, không parity, $1$ bit dừng, oversampling $16$, bật ngắt \texttt{USART2\_IRQn} & Chân \texttt{PA2} phát TX và chân \texttt{PA3} nhận RX giao tiếp với Virtual Terminal \\ \hline
+\texttt{ADC1} & \texttt{PA0} & Kênh \texttt{ADC\_CHANNEL\_0}, rank $1$, chuyển đổi liên tục \texttt{ContinuousConvMode = ENABLE}, căn lề phải \texttt{ADC\_DATAALIGN\_RIGHT}, khởi kích phần mềm, thời gian lấy mẫu $1.5$ chu kỳ, độ phân giải $12$ bit & Đọc điện áp tương tự từ ngõ ra mạch lặp điện áp nối với biến trở mô phỏng cảm biến \\ \hline
 \texttt{TIM2} & Nội bộ & $\text{Prescaler} = 7999$, $\text{Period} = 9$, đếm lên, bật ngắt \texttt{TIM2\_IRQn} & Tạo nhịp ngắt $10\text{ ms}$ cập nhật bộ định thời phần mềm \\ \hline
-\texttt{GPIOA} & \texttt{PA5} & \texttt{GPIO\_MODE\_OUTPUT\_PP}, không kéo trở, tốc độ thấp, mức ban đầu \texttt{GPIO\_PIN\_RESET} & Điều khiển đèn LED vàng \texttt{D1} chớp tắt chu kỳ $500\text{ ms}$ báo trạng thái hệ thống \\ \hline
+\texttt{GPIOA} & \texttt{PA5} & \texttt{GPIO\_MODE\_OUTPUT\_PP}, không kéo trở, tốc độ thấp, mức ban đầu \texttt{GPIO\_PIN\_RESET} & Điều khiển đèn LED vàng \texttt{D1} đảo trạng thái mỗi $500\text{ ms}$ (chu kỳ chớp tắt $1\text{ s}$) báo hệ thống đang chạy \\ \hline
 \end{tabularx}
 \end{table}
 
 \subsubsection{Tổ chức biến toàn cục và bộ định thời phần mềm}
-Toàn bộ dữ liệu trao đổi giữa ngắt phần cứng và hai máy trạng thái được quản lý qua các biến toàn cục khai báo tường minh trong các tệp \texttt{main.c}, \texttt{timer.c}, \texttt{command\_parser.c} và \texttt{uart\_communication.c}, tóm tắt trong Bảng~\ref{tab:lab5_vars}.
+Dữ liệu trao đổi giữa ngắt phần cứng và hai máy trạng thái được quản lý qua các biến toàn cục trong \texttt{main.c}, \texttt{timer.c}, \texttt{command\_parser.c} và \texttt{uart\_communication.c}, tổng hợp ở Bảng~\ref{tab:lab5_vars}.
 
 \begin{table}[htbp]
 \centering
-\caption{Danh sách các biến toàn cục và hằng số trọng tâm trong mã nguồn Lab 5}
+\small
+\caption{Danh sách các biến toàn cục và hằng số chính trong mã nguồn Lab 5}
 \label{tab:lab5_vars}
 \begin{tabularx}{\textwidth}{|l|l|X|}
 \hline
@@ -78,17 +80,17 @@ Toàn bộ dữ liệu trao đổi giữa ngắt phần cứng và hai máy tr�
 \texttt{MAX\_BUFFER\_SIZE} & \texttt{command\_parser.h} & Hằng số kích thước bộ đệm bằng $30$ byte \\ \hline
 \texttt{temp} & \texttt{main.c} & Biến \texttt{uint8\_t} lưu byte đơn vừa nhận trong ngắt \texttt{USART2} \\ \hline
 \texttt{buffer[30]} & \texttt{command\_parser.c} & Mảng vòng lưu các ký tự nhận được từ giao tiếp nối tiếp \\ \hline
-\texttt{index\_buffer} & \texttt{command\_parser.c} & Chỉ số vị trí ghi tiếp theo trong mảng \texttt{buffer}, tự quay về $0$ khi đạt $30$ \\ \hline
-\texttt{buffer\_flag} & \texttt{command\_parser.c} & Cờ báo có ký tự mới vừa được ghi vào \texttt{buffer} để kích hoạt \texttt{command\_parser\_fsm} \\ \hline
+\texttt{index\_buffer} & \texttt{command\_parser.c} & Chỉ số vị trí ghi kế tiếp trong \texttt{buffer}, tự quay về $0$ khi đạt $30$ \\ \hline
+\texttt{buffer\_flag} & \texttt{command\_parser.c} & Cờ báo có ký tự mới vừa ghi vào \texttt{buffer} để kích hoạt \texttt{command\_parser\_fsm} \\ \hline
 \texttt{command\_data[30]} & \texttt{command\_parser.c} & Chuỗi lưu nội dung lệnh đã tách giữa \texttt{!} và \texttt{\#}, kết thúc bằng \texttt{'\textbackslash 0'} \\ \hline
 \texttt{command\_index} & \texttt{command\_parser.c} & Chỉ số ghi hiện tại của mảng \texttt{command\_data} \\ \hline
 \texttt{is\_cmd\_ready} & \texttt{command\_parser.c} & Cờ báo một lệnh hoàn chỉnh đã sẵn sàng cho \texttt{uart\_communication\_fsm} \\ \hline
 \texttt{parser\_state} & \texttt{command\_parser.c} & Trạng thái hiện tại của máy phân tích lệnh, kiểu \texttt{ParserState} \\ \hline
 \texttt{uart\_state} & \texttt{uart\_communication.c} & Trạng thái hiện tại của máy giao tiếp UART, kiểu \texttt{UartState} \\ \hline
 \texttt{adc\_value} & \texttt{uart\_communication.c} & Biến \texttt{uint32\_t} lưu kết quả chuyển đổi đọc từ thanh ghi \texttt{ADC1} \\ \hline
-\texttt{str\_transmit[50]} & \texttt{uart\_communication.c} & Mảng ký tự chứa gói tin định dạng \texttt{!ADC=\%lu\#\textbackslash r\textbackslash n} phục vụ gửi lần đầu và gửi lại khi quá hạn \\ \hline
+\texttt{str\_transmit[50]} & \texttt{uart\_communication.c} & Mảng ký tự chứa gói tin \texttt{!ADC=\%lu\#\textbackslash r\textbackslash n} dùng cho gửi lần đầu và gửi lại khi quá hạn \\ \hline
 \texttt{timer\_counter[2]} & \texttt{timer.c} & Mảng bộ đếm nhịp còn lại cho kênh định thời $0$ và kênh định thời $1$ \\ \hline
-\texttt{timer\_flag[2]} & \texttt{timer.c} & Mảng cờ hết giờ: phần tử $0$ cho quá hạn $3\text{ s}$ của UART, phần tử $1$ cho chu kỳ nháy LED $500\text{ ms}$ \\ \hline
+\texttt{timer\_flag[2]} & \texttt{timer.c} & Mảng cờ hết giờ: kênh $0$ cho quá hạn $3\text{ s}$ của UART, kênh $1$ cho nhịp đảo LED $500\text{ ms}$ \\ \hline
 \texttt{TICK} & \texttt{timer.c} & Chu kỳ một nhịp ngắt định thời bằng $10\text{ ms}$ \\ \hline
 \end{tabularx}
 \end{table}
@@ -137,6 +139,7 @@ Mô đun \texttt{command\_parser.c} định nghĩa kiểu liệt kê \texttt{Par
 
 \begin{table}[htbp]
 \centering
+\small
 \caption{Bảng chuyển trạng thái của máy phân tích lệnh command\_parser\_fsm}
 \label{tab:lab5_parser_fsm}
 \begin{tabularx}{\textwidth}{|c|c|c|X|}
@@ -228,6 +231,7 @@ Mô đun \texttt{uart\_communication.c} sử dụng kiểu liệt kê \texttt{Ua
 
 \begin{table}[htbp]
 \centering
+\small
 \caption{Bảng chuyển trạng thái của máy điều phối giao tiếp uart\_communication\_fsm}
 \label{tab:lab5_uart_fsm}
 \begin{tabularx}{\textwidth}{|c|p{3.6cm}|c|X|}
@@ -339,38 +343,38 @@ while (1)
 \subsection{Kịch bản kiểm thử và kết quả thực nghiệm}
 
 \subsubsection{Sơ đồ mạch và kịch bản kiểm thử trên Proteus}
-Mạch mô phỏng trên Proteus sử dụng vi điều khiển \texttt{STM32F103C6} với nguồn tương tự \texttt{VDDA} cấp $+3.3\text{ V}$ và \texttt{VSSA} nối đất. Khối tạo tín hiệu cảm biến gồm biến trở \texttt{RV2} loại \texttt{POT-HG} giá trị $1\text{ k}\Omega$ phân áp từ $+3.3\text{ V}$ xuống đất, nối qua mạch lặp điện áp dùng khuếch đại thuật toán \texttt{U2} kèm điện trở hồi tiếp \texttt{R1} giá trị $10\text{ k}\Omega$ để đệm trở kháng trước khi đưa tín hiệu \texttt{ADC0} vào chân \texttt{PA0}. Một đồng hồ đo điện áp một chiều được mắc tại ngõ ra biến trở để đối chiếu điện áp đầu vào thực tế. Khối giao tiếp sử dụng \texttt{Virtual Terminal} cấu hình $9600\text{ bps}$, $8$ bit dữ liệu, không parity, $1$ bit dừng, nối chéo chân \texttt{TXD} vào \texttt{PA3} và \texttt{RXD} vào \texttt{PA2}. Đèn LED vàng \texttt{D1} nối giữa nguồn $+3.3\text{ V}$ và chân \texttt{PA5} để giám sát nhịp hoạt động hệ thống.
+Mạch mô phỏng trên Proteus sử dụng vi điều khiển \texttt{STM32F103C6} với nguồn tương tự \texttt{VDDA} nối $+3.3\text{ V}$ và \texttt{VSSA} nối đất. Khối tạo tín hiệu cảm biến gồm biến trở \texttt{RV2} loại \texttt{POT-HG} ($1\text{ k}\Omega$) phân áp từ $+3.3\text{ V}$ xuống đất, đi qua mạch lặp điện áp dùng op-amp \texttt{U2} kèm điện trở hồi tiếp \texttt{R1} ($10\text{ k}\Omega$) để đệm trở kháng trước khi đưa tín hiệu \texttt{ADC0} vào chân \texttt{PA0}. Một vôn kế một chiều đặt tại ngõ ra biến trở để đối chiếu điện áp vào. Khối giao tiếp dùng \texttt{Virtual Terminal} cấu hình $9600\text{ bps}$, 8N1, nối chéo chân \texttt{TXD} vào \texttt{PA3} và \texttt{RXD} vào \texttt{PA2}. Đèn LED vàng \texttt{D1} mắc cực dương lên $+3.3\text{ V}$, cực âm vào \texttt{PA5} (tích cực mức thấp) để báo nhịp hoạt động của hệ thống.
 
-Kịch bản kiểm thử thực hiện tuần tự các bước sau:
+Kịch bản kiểm thử thực hiện tuần tự qua 4 bước:
 \begin{itemize}
-    \item \textbf{Bước 1:} Điều chỉnh biến trở \texttt{RV2} về vị trí $50\%$, kiểm tra đồng hồ đo hiển thị mức điện áp $+1.65\text{ V}$ và xác nhận đèn LED \texttt{D1} trên chân \texttt{PA5} chớp tắt đều đặn theo chu kỳ $500\text{ ms}$.
-    \item \textbf{Bước 2:} Gửi chuỗi lệnh \texttt{!RST\#} từ cửa sổ Virtual Terminal để kích hoạt quá trình lấy mẫu \texttt{ADC1} và truyền gói tin phản hồi.
-    \item \textbf{Bước 3:} Không gửi phản hồi \texttt{!OK\#} trong khoảng thời gian hơn $12\text{ s}$ để kiểm chứng cơ chế tự động phát lại gói tin sau mỗi chu kỳ quá hạn $3\text{ s}$ với giá trị ADC không đổi.
-    \item \textbf{Bước 4:} Gửi chuỗi xác nhận \texttt{!OK\#} từ cửa sổ Virtual Terminal để kiểm tra điều kiện kết thúc phiên truyền và dừng phát lại.
+    \item \textbf{Bước 1:} Chỉnh biến trở \texttt{RV2} về vị trí $50\%$, kiểm tra đồng hồ đo hiển thị $+1.65\text{ V}$ và xác nhận đèn LED \texttt{D1} trên chân \texttt{PA5} đảo trạng thái đều đặn mỗi $500\text{ ms}$ (chu kỳ chớp tắt $1\text{ s}$).
+    \item \textbf{Bước 2:} Gửi chuỗi lệnh \texttt{!RST\#} từ Virtual Terminal để yêu cầu lấy mẫu \texttt{ADC1} và truyền gói tin phản hồi.
+    \item \textbf{Bước 3:} Giữ nguyên không gửi \texttt{!OK\#} trong hơn $12\text{ s}$ để kiểm chứng cơ chế tự phát lại gói tin sau mỗi $3\text{ s}$ với giá trị ADC không đổi.
+    \item \textbf{Bước 4:} Gửi chuỗi \texttt{!OK\#} từ Virtual Terminal để xác nhận kết thúc phiên truyền và dừng phát lại.
 \end{itemize}
 
 \subsubsection{Kết quả mô phỏng và phân tích}
-Kết quả vận hành mạch mô phỏng cùng nội dung trao đổi trên cửa sổ Virtual Terminal được ghi nhận ở Hình 5.4.2.
+Kết quả mô phỏng mạch và nhật ký trao đổi trên Virtual Terminal được thể hiện ở Hình~\ref{fig:lab5_sim}.
 
-\begin{center}
-    \includegraphics[width=13cm]{Picture/lab5.png}\\[0.2cm]
-    {\small \textit{Hình 5.4.2: Kết quả mô phỏng mạch giao tiếp UART, đọc ADC và truyền lại gói tin trên Proteus}}
-\end{center}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=13cm]{Picture/lab5.png}
+    \caption{Kết quả mô phỏng mạch giao tiếp UART, đọc ADC và truyền lại gói tin trên Proteus}
+    \label{fig:lab5_sim}
+\end{figure}
 
-\vspace{0.3cm}
-
-Dữ liệu thu được trên sơ đồ mạch và cửa sổ giao tiếp nối tiếp cho thấy hệ thống đáp ứng chính xác các yêu cầu kỹ thuật của bài thí nghiệm:
+Dữ liệu trên sơ đồ mạch và Virtual Terminal cho thấy hệ thống đáp ứng đúng các yêu cầu của bài thí nghiệm:
 
 \begin{itemize}
-    \item \textbf{Độ chính xác chuyển đổi ADC:} Tại vị trí $50\%$ của biến trở \texttt{RV2}, đồng hồ đo hiển thị điện áp đầu vào $V_{\text{in}} = +1.65\text{ V}$ với điện áp tham chiếu $V_{\text{DDA}} = 3.3\text{ V}$. Với bộ chuyển đổi ADC độ phân giải $12$ bit trên STM32F103C6, giá trị số lý thuyết được tính theo công thức:
+    \item \textbf{Độ chính xác chuyển đổi ADC:} Tại vị trí $50\%$ của biến trở \texttt{RV2}, đồng hồ đo ghi nhận $V_{\text{in}} = +1.65\text{ V}$ với điện áp tham chiếu $V_{\text{DDA}} = 3.3\text{ V}$. Với bộ chuyển đổi ADC độ phân giải $12$ bit trên STM32F103C6, giá trị số lý thuyết là:
     \begin{equation}
     \text{ADC}_{\text{lý thuyết}} = \frac{V_{\text{in}}}{V_{\text{DDA}}} \times 2^{12} = \frac{1.65}{3.3} \times 4096 = 2048
     \end{equation}
-    Gói tin phản hồi từ vi điều khiển hiển thị chính xác chuỗi \texttt{!ADC=2048\#}, trùng khớp hoàn toàn với giá trị tính toán.
+    Gói tin phản hồi từ vi điều khiển hiển thị chính xác \texttt{!ADC=2048\#}, trùng khớp với tính toán.
 
-    \item \textbf{Hoạt động của cơ chế kiểm soát lỗi và truyền lại:} Sau khi nhận lệnh yêu cầu \texttt{!RST\#}, vi điều khiển gửi ngay gói tin đầu tiên \texttt{!ADC=2048\#} và chuyển sang trạng thái \texttt{WAIT\_ACK}. Khi máy trạm chưa gửi lệnh xác nhận, bộ định thời phần mềm kênh $0$ tràn sau mỗi $3\text{ s}$ khiến hệ thống tự động gửi lại liên tiếp $4$ gói tin \texttt{!ADC=2048\#} với cùng giá trị dữ liệu đã lưu trong mảng \texttt{str\_transmit}.
+    \item \textbf{Cơ chế kiểm soát lỗi và phát lại:} Ngay sau khi nhận lệnh \texttt{!RST\#}, vi điều khiển gửi gói tin đầu tiên \texttt{!ADC=2048\#} và chuyển sang trạng thái \texttt{WAIT\_ACK}. Khi chưa nhận được \texttt{!OK\#}, kênh định thời $0$ tràn sau mỗi $3\text{ s}$ và hệ thống tự động phát lại liên tiếp $4$ gói tin \texttt{!ADC=2048\#} dùng lại chuỗi đã lưu trong \texttt{str\_transmit}.
 
-    \item \textbf{Kết thúc phiên giao tiếp và vận hành đồng thời:} Ngay khi người dùng nhập chuỗi \texttt{!OK\#}, mô đun \texttt{command\_parser\_fsm} trích xuất thành công chuỗi \texttt{"OK"} và bật cờ \texttt{is\_cmd\_ready}, đưa \texttt{uart\_communication\_fsm} trở về trạng thái \texttt{WAIT\_RST} và chấm dứt hoàn toàn việc gửi lại gói tin. Trong suốt quá trình chờ lệnh và truyền nhận UART, đèn LED vàng \texttt{D1} tại chân \texttt{PA5} vẫn chớp tắt ổn định theo chu kỳ $500\text{ ms}$, xác nhận hệ thống không bị treo trong vòng lặp chính.
+    \item \textbf{Kết thúc phiên giao tiếp và vận hành song song:} Khi người dùng nhập \texttt{!OK\#}, \texttt{command\_parser\_fsm} tách chuỗi \texttt{"OK"} và bật \texttt{is\_cmd\_ready}, đưa \texttt{uart\_communication\_fsm} về trạng thái \texttt{WAIT\_RST} và dừng hoàn toàn việc phát lại. Trong suốt quá trình trao đổi UART, đèn LED \texttt{D1} tại chân \texttt{PA5} vẫn chớp tắt ổn định (đảo trạng thái mỗi $500\text{ ms}$), chứng tỏ vòng lặp chính không bị treo.
 \end{itemize}
 
 \subsection{Đánh giá kỹ thuật và hạn chế}

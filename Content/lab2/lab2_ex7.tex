@@ -2,26 +2,26 @@
 
 \textbf{Mục tiêu \& Yêu cầu:}
 \begin{itemize}
-    \item Nâng cấp mã nguồn hệ thống đồng hồ số từ Bài tập 5 bằng cách áp dụng mảng timer phần mềm đa kênh và loại bỏ hoàn toàn \texttt{HAL\_Delay()}.
-    \item Chuyển tác vụ nhấp nháy đèn \texttt{DOT} và cập nhật thời gian vào trong vòng lặp \texttt{while(1)} của hàm \texttt{main()} thay vì để trong hàm ngắt.
-    \item Hàm ngắt Timer chỉ thực hiện duy nhất tác vụ cập nhật cờ đếm lùi cho các timer phần mềm.
+    \item Nâng cấp đồng hồ số từ Exercise 5 bằng mảng Software Timer gồm 2 kênh và loại bỏ hoàn toàn \texttt{HAL\_Delay()}.
+    \item Đưa tác vụ nhấp nháy đèn \texttt{DOT} (\texttt{PA4}) và cập nhật bộ đếm thời gian cùng \texttt{LED\_RED} (\texttt{PA5}) ra vòng lặp \texttt{while(1)} của hàm \texttt{main()}.
+    \item Trong giai đoạn này, hàm ngắt \texttt{HAL\_TIM\_PeriodElapsedCallback} thực hiện cập nhật cờ Software Timer (\texttt{timer\_run()}) và quét 4 LED 7 đoạn (\texttt{update7SEG(index\_led)}).
 \end{itemize}
 
 \vspace{0.3cm}
 
 \textbf{Ý tưởng}
-
 \begin{itemize}
-    \item Mở rộng timer phần mềm thành mảng để quản lý đồng thời nhiều tác vụ: Timer 0 cho đèn \texttt{DOT} ($500\,\text{ms}$) và Timer 1 cho đồng hồ \& đèn LED ($1000\,\text{ms}$).
-    \item Trong vòng lặp \texttt{while(1)}, kiểm tra cờ của từng timer một cách độc lập: khi cờ bật, thực hiện xử lý logic tương ứng và nạp lại thời gian cho timer đó.
+    \item Khai báo mảng \texttt{timer\_counter[2]} và \texttt{timer\_flag[2]} để quản lý đồng thời hai tác vụ: kênh 0 cho đèn \texttt{DOT} ($500\text{ ms}$) và kênh 1 cho đồng hồ cùng \texttt{LED\_RED} ($1000\text{ ms}$).
+    \item Trong vòng lặp \texttt{while(1)}, kiểm tra từng cờ độc lập; khi cờ lên $1$ thì thực thi tác vụ tương ứng và nạp lại thời gian bằng \texttt{setTimer()}.
 \end{itemize}
 
 \vspace{0.3cm}
 
 \textbf{Mã nguồn}
 
-\begin{lstlisting}[language=C, breaklines=true, caption={Xử lý đa tác vụ với Timer phần mềm trong vòng lặp while(1)}, label={lst:lab2_ex7_code}]
+\begin{lstlisting}[language=C, breaklines=true, caption={Xử lý đa tác vụ với Software Timer trong vòng lặp while(1)}, label={lst:lab2_ex7_code}]
 /* USER CODE BEGIN 2 */
+updateClockBuffer();
 setTimer(0, 500);  // DOT (500ms)
 setTimer(1, 1000); // Clock & LED_RED (1000ms)
 HAL_TIM_Base_Start_IT(&htim2);
@@ -31,11 +31,11 @@ HAL_TIM_Base_Start_IT(&htim2);
 /* USER CODE BEGIN WHILE */
 while (1)
 {
-    if (timer_flag[0] == 1){
+    if (timer_flag[0] == 1) {
         HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_4);
         setTimer(0, 500);
     }
-    if (timer_flag[1] == 1){
+    if (timer_flag[1] == 1) {
         HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);
 
         second++;
@@ -56,8 +56,8 @@ while (1)
 }
 /* USER CODE END WHILE */
 
-void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim){
-    if (htim->Instance == TIM2){
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
+    if (htim->Instance == TIM2) {
         timer_run();
         HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6|GPIO_PIN_7|GPIO_PIN_8|GPIO_PIN_9, GPIO_PIN_SET);
         update7SEG(index_led);

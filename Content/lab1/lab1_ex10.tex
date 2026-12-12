@@ -2,20 +2,21 @@
 
 \textbf{Mục tiêu \& Yêu cầu:}
 \begin{itemize}
-    \item Tích hợp toàn bộ các hàm đã xây dựng từ những bài tập trước để tạo thành một hệ thống đồng hồ sử dụng $12$ đèn LED.
-    \item Tại bất kỳ thời điểm nào, có thể hiển thị đồng thời $3$ thông tin: giờ, phút và giây tương ứng với các vị trí LED sáng trên mặt đồng hồ.
-    \item Sử dụng các hàm phụ trợ \texttt{clearAllClock()}, \texttt{setNumberOnClock()} và \texttt{clearNumberOnClock()} để điều khiển trạng thái các LED.
-    \item Ánh xạ giá trị phút và giây (từ $0$ đến $59$) vào $12$ vị trí LED ($0$ đến $11$) bằng phép chia nguyên cho $5$.
+    \item Tích hợp các hàm điều khiển từ các bài tập trước thành ứng dụng đồng hồ 12 LED hiển thị đồng thời giờ, phút và giây.
+    \item Ánh xạ giá trị phút và giây ($0$--$59$) về $12$ vị trí trên mặt đồng hồ ($0$--$11$) bằng phép chia nguyên cho $5$.
+    \item Trong vòng lặp \texttt{while(1)}, gọi \texttt{clearAllClock()} để xóa khung hiển thị cũ rồi bật 3 vị trí kim giờ, phút, giây bằng \texttt{setNumberOnClock()}, kết hợp \texttt{HAL\_Delay(10)} để tăng tốc quan sát chu kỳ đồng hồ khi mô phỏng.
 \end{itemize}
 
 \vspace{0.3cm}
 
-\textbf{Report 1: Sơ đồ nguyên lý (Schematic)}
+\textbf{Report 1: Sơ đồ nguyên lý}
 
-\begin{center}
-    \includegraphics[width=12cm]{Picture/lab1_ex10.png}\\[0.2cm]
-    {\small \textit{Hình 1.5: Sơ đồ mạch mô phỏng hệ thống đồng hồ 12 LED trên Proteus}}
-\end{center}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=11cm]{Picture/lab1_ex10.png}
+    \caption{Sơ đồ mạch mô phỏng hệ thống đồng hồ 12 LED trên Proteus}
+    \label{fig:lab1_ex10}
+\end{figure}
 
 \vspace{0.3cm}
 

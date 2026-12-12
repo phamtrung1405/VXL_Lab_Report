@@ -2,104 +2,69 @@
 
 \textbf{Mục tiêu \& Yêu cầu:}
 \begin{itemize}
-    \item Mở rộng sơ đồ nguyên lý lên 4 LED 7 đoạn Anode chung (điều khiển nguồn qua 4 Transistor PNP với các chân \texttt{EN0}, \texttt{EN1}, \texttt{EN2}, \texttt{EN3}) và tích hợp 2 đèn \texttt{LED-RED} nối với chân \texttt{PA4} (nhãn \texttt{DOT}) nằm ở giữa.
-    \item Lập trình trong hàm ngắt Timer Callback cho 2 đèn \texttt{DOT} nhấp nháy mỗi $1$ giây ($1000\text{ms}$).
-    \item Hiển thị số \textbf{"3"} trên LED 7 đoạn thứ 3 và số \textbf{"0"} trên LED 7 đoạn thứ 4 (mô phỏng thời gian 12 giờ 30 phút).
-    \item Thời gian chuyển đổi (quét) cho mỗi LED 7 đoạn là $0.5$ giây ($500\text{ms}$).
+    \item Mở rộng sơ đồ mạch lên 4 LED 7 đoạn Anode chung điều khiển qua 4 Transistor PNP gắn với các chân \texttt{PA6}--\texttt{PA9} (\texttt{EN0}--\texttt{EN3}), đồng thời bổ sung 2 đèn \texttt{LED-RED} nối chung vào chân \texttt{PA4} (\texttt{DOT}) ở giữa.
+    \item Giữ cấu hình ngắt \texttt{TIM2} mỗi $500\text{ ms}$ (\texttt{Prescaler = 7999}, \texttt{Period = 499}). Tại mỗi lần ngắt, đảo trạng thái 2 đèn \texttt{DOT} (chu kỳ nhấp nháy $1\text{ s}$) và chuyển sang quét LED 7 đoạn kế tiếp.
+    \item Hiển thị lần lượt các chữ số \textbf{1}, \textbf{2}, \textbf{3}, \textbf{0} lên 4 LED 7 đoạn (tương ứng thời gian 12 giờ 30 phút), mỗi LED sáng trong $500\text{ ms}$.
 \end{itemize}
 
 \vspace{0.3cm}
 
-\textbf{Report 1: Sơ đồ nguyên lý (Schematic)}
+\textbf{Report 1: Sơ đồ nguyên lý}
 
-\begin{center}
-    \includegraphics[width=9.5cm]{Picture/lab2_ex2.png}\\[0.2cm]
-    {\small \textit{Hình 2.2: Sơ đồ mạch mô phỏng Proteus giao tiếp 4 LED 7 đoạn và 2 LED DOT (Link Proteus: \href{https://github.com/lanton0403/VXL_VDK_Lab/raw/refs/heads/main/Lab_2/Exercise_2/Proteus/Lab2_1.pdsprj}{Download})}}
-\end{center}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=9.5cm]{Picture/lab2_ex2.png}
+    \caption[Sơ đồ mạch mô phỏng Proteus giao tiếp 4 LED 7 đoạn và 2 LED DOT]{Sơ đồ mạch mô phỏng Proteus giao tiếp 4 LED 7 đoạn và 2 LED DOT (Link Proteus: \href{https://github.com/lanton0403/VXL_VDK_Lab/raw/refs/heads/main/Lab_2/Exercise_2/Proteus/Lab2_1.pdsprj}{Download})}
+    \label{fig:lab2_ex2}
+\end{figure}
 
 \vspace{0.3cm}
 
-\textbf{Report 2: Mã nguồn trong hàm ngắt Timer Callback}
+\textbf{Report 2: Mã nguồn trong hàm ngắt Timer}
 
-Đoạn mã xử lý quét 4 LED 7 đoạn và đảo trạng thái 2 LED \texttt{DOT} triển khai trong hàm \texttt{HAL\_TIM\_PeriodElapsedCallback}:
+Đoạn mã quét 4 LED 7 đoạn và đảo trạng thái 2 LED \texttt{DOT} trong \texttt{HAL\_TIM\_PeriodElapsedCallback}:
 
 \begin{lstlisting}[language=C, caption={Hàm ngắt Timer điều khiển quét 4 LED 7 đoạn và chớp tắt 2 LED DOT}, label={lst:lab2_ex2_code}]
 /* USER CODE BEGIN 4 */
-int led = 0;
-int counter = 50;
-int counter1 = 100;
-
-void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
-{
-    if (htim->Instance == TIM2)
-    {
-        counter--;
-        counter1--;
-
-        if (counter1 <= 0)
-        {
-        	counter1 = 100;
-        	HAL_GPIO_TogglePin ( DOT_GPIO_Port , DOT_Pin );
-        }
-
-        if (counter <= 0)
-        {
-            counter = 50;
-
-            if (led == 0)
-            {
-                HAL_GPIO_WritePin(GPIOA, EN1_Pin, GPIO_PIN_SET);
-                HAL_GPIO_WritePin(GPIOA, EN2_Pin, GPIO_PIN_SET);
-                HAL_GPIO_WritePin(GPIOA, EN3_Pin, GPIO_PIN_SET);
+int led_state = 0;
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
+    if (htim->Instance == TIM2) {
+        HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_4);
+        HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6|GPIO_PIN_7|GPIO_PIN_8|GPIO_PIN_9, GPIO_PIN_SET);
+        switch (led_state) {
+            case 0:
                 display7SEG(1);
-                HAL_GPIO_WritePin(GPIOA, EN0_Pin, GPIO_PIN_RESET);
-
-                led = 1;
-            }
-            else if (led == 1)
-            {
-            	HAL_GPIO_WritePin(GPIOA, EN0_Pin, GPIO_PIN_SET);
-            	HAL_GPIO_WritePin(GPIOA, EN2_Pin, GPIO_PIN_SET);
-            	HAL_GPIO_WritePin(GPIOA, EN3_Pin, GPIO_PIN_SET);
+                HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET);
+                led_state = 1;
+                break;
+            case 1:
                 display7SEG(2);
-                HAL_GPIO_WritePin(GPIOA, EN1_Pin, GPIO_PIN_RESET);
-
-                led = 2;
-            }
-            else if (led == 2)
-            {
-            	HAL_GPIO_WritePin(GPIOA, EN0_Pin, GPIO_PIN_SET);
-            	HAL_GPIO_WritePin(GPIOA, EN1_Pin, GPIO_PIN_SET);
-            	HAL_GPIO_WritePin(GPIOA, EN3_Pin, GPIO_PIN_SET);
+                HAL_GPIO_WritePin(GPIOA, GPIO_PIN_7, GPIO_PIN_RESET);
+                led_state = 2;
+                break;
+            case 2:
                 display7SEG(3);
-                HAL_GPIO_WritePin(GPIOA, EN2_Pin, GPIO_PIN_RESET);
-
-                led = 3;
-            }
-            else
-            {
-            	HAL_GPIO_WritePin(GPIOA, EN0_Pin, GPIO_PIN_SET);
-            	HAL_GPIO_WritePin(GPIOA, EN1_Pin, GPIO_PIN_SET);
-            	HAL_GPIO_WritePin(GPIOA, EN2_Pin, GPIO_PIN_SET);
+                HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
+                led_state = 3;
+                break;
+            case 3:
                 display7SEG(0);
-                HAL_GPIO_WritePin(GPIOA, EN3_Pin, GPIO_PIN_RESET);
-
-                led = 0;
-            }
+                HAL_GPIO_WritePin(GPIOA, GPIO_PIN_9, GPIO_PIN_RESET);
+                led_state = 0;
+                break;
         }
     }
 }
 /* USER CODE END 4 */
-
 \end{lstlisting}
 
 \vspace{0.3cm}
 
 \textbf{Short question: Tần số của quá trình quét LED là bao nhiêu?}
 \begin{itemize}
-    \item \textbf{Trả lời:} 
-    Chu kỳ quét cho từng LED 7 đoạn là $T_S = 0.5\text{s}$ ($500\text{ms}$). Do hệ thống quét luân phiên toàn bộ $4$ LED 7 đoạn, tổng chu kỳ để quét xong 1 lượt tất cả các LED là:
-    $$T_{scan} = 4 \times T_S = 4 \times 0.5\text{s} = 2.0\text{s}$$
-    Tần số của quá trình quét (Scanning Frequency) là:
-    $$f_{scan} = \frac{1}{T_{scan}} = \frac{1}{2.0\text{s}} = 0.5\text{Hz}$$
+    \item \textbf{Trả lời:}
+    Thời gian hiển thị mỗi LED 7 đoạn là $T_S = 0.5\text{ s}$ ($500\text{ ms}$). Do hệ thống quét lần lượt $4$ LED, tổng chu kỳ hoàn tất một lượt quét là:
+    $$T_{\text{scan}} = 4 \times T_S = 4 \times 0.5\text{ s} = 2.0\text{ s}$$
+    Tần số quét LED tương ứng là:
+    $$f_{\text{scan}} = \frac{1}{T_{\text{scan}}} = \frac{1}{2.0\text{ s}} = 0.5\text{ Hz}$$
 \end{itemize}

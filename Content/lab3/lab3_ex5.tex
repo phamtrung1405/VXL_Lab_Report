@@ -1,20 +1,21 @@
 \subsection{Exercise 5 - Lab 3}
 
-Yêu cầu: Trong thực tế, các nút nhấn cơ học khi thao tác luôn xảy ra hiện tượng dội tín hiệu trong khoảng $10\text{ms} \rightarrow 20\text{ms}$ đầu tiên, làm vi điều khiển nhận diện nhầm một lần nhấn thành nhiều lần nhấn liên tục.
+\textbf{Yêu cầu:} Bổ sung các tệp đọc nút nhấn và hiển thị, cài đặt thuật toán chống dội cho 3 nút nhấn cơ học trong ngắt \texttt{TIM2} ($10\text{ ms}$) và viết mã chuyển chế độ khi nhấn nút thứ nhất (\texttt{MODE}).
 
-Để giải quyết triệt để hiện tượng này, bài tập 5 triển khai thuật toán lấy mẫu 3 lần liên tiếp bên trong ngắt Timer 2 với chu kỳ $10\text{ms}$:
+Để khử nhiễu dội phím kéo dài khoảng $10\text{ ms}$--$20\text{ ms}$, hàm \texttt{button\_reading()} lấy mẫu 3 lần liên tiếp cho từng nút nhấn thông qua mảng \texttt{button\_ports} và \texttt{button\_pins}:
 \begin{enumerate}
-    \item Cập nhật 3 thanh ghi lấy mẫu: \texttt{KeyReg0}, \texttt{KeyReg1}, \texttt{KeyReg2}.
-    \item Chỉ xác nhận trạng thái nút nhấn khi cả 3 thanh ghi thu được cùng một giá trị ổn định trong ít nhất $30\text{ms}$ ($3 \times 10\text{ms}$).
-    \item Sử dụng thanh ghi \texttt{KeyReg3} để lưu trạng thái ổn định và xác định thời điểm bắt đầu nhấn (\textit{Falling edge detection}) để kích hoạt cờ \texttt{button\_flag}.
+    \item Dịch chuyển 3 bộ đệm lấy mẫu \texttt{debounceButtonBuffer1}, \texttt{debounceButtonBuffer2}, \texttt{debounceButtonBuffer3} sau mỗi $10\text{ ms}$.
+    \item Chỉ cập nhật trạng thái ổn định vào \texttt{buttonBuffer[i]} khi cả 3 mẫu liên tiếp trùng khớp nhau (duy trì ổn định ít nhất $30\text{ ms}$).
+    \item Khi nút được giữ ở trạng thái nhấn (\texttt{BUTTON\_IS\_PRESSED}), bộ đếm \texttt{counterForButtonPress1s[i]} đếm tới $1\text{ s}$ để bật cờ \texttt{flagForButtonPress1s[i]}; nếu tiếp tục giữ, \texttt{counterForButtonHold[i]} bật cờ \texttt{flagForButtonHold[i]} định kỳ mỗi $500\text{ ms}$.
 \end{enumerate}
 
-\textbf{Mã nguồn Cài đặt}
-\begin{lstlisting}[language=C, caption={File input reading.h}]
+\textbf{Mã nguồn cài đặt chống dội phím (\texttt{input\_reading.h} và \texttt{input\_reading.c})}
+
+\begin{lstlisting}[language=C, caption={File input\_reading.h}, label={lst:lab3_ex5_h}]
 #ifndef INC_INPUT_READING_H_
 #define INC_INPUT_READING_H_
 
-#include"main.h"
+#include "main.h"
 #include "timer.h"
 
 void init_buffer();
@@ -27,28 +28,34 @@ void reset_flagForButtonHold(unsigned char index);
 #endif /* INC_INPUT_READING_H_ */
 \end{lstlisting}
 
-\begin{lstlisting}[language=C, caption={Cài đặt lọc nhiễu dội phím trong file input reading.c}]
+\begin{lstlisting}[language=C, caption={Khai báo bộ đệm lọc dội và hàm đọc phím trong input\_reading.c}, label={lst:lab3_ex5_c}]
+#define NO_OF_BUTTONS                3
+#define DURATION_FOR_AUTO_INCREASING 1000 / TIMER_CYCLE
+#define DURATION_FOR_HOLD            500 / TIMER_CYCLE
+#define BUTTON_IS_PRESSED            GPIO_PIN_RESET
+#define BUTTON_IS_RELEASED           GPIO_PIN_SET
+
 static GPIO_PinState buttonBuffer[NO_OF_BUTTONS] = {BUTTON_IS_RELEASED, BUTTON_IS_RELEASED, BUTTON_IS_RELEASED};
 static GPIO_PinState debounceButtonBuffer1[NO_OF_BUTTONS] = {BUTTON_IS_RELEASED, BUTTON_IS_RELEASED, BUTTON_IS_RELEASED};
 static GPIO_PinState debounceButtonBuffer2[NO_OF_BUTTONS] = {BUTTON_IS_RELEASED, BUTTON_IS_RELEASED, BUTTON_IS_RELEASED};
 static GPIO_PinState debounceButtonBuffer3[NO_OF_BUTTONS] = {BUTTON_IS_RELEASED, BUTTON_IS_RELEASED, BUTTON_IS_RELEASED};
 
-static uint8_t flagForButtonPress1s[NO_OF_BUTTONS] = {0, 0, 0};
+static uint8_t  flagForButtonPress1s[NO_OF_BUTTONS] = {0, 0, 0};
 static uint16_t counterForButtonPress1s[NO_OF_BUTTONS] = {0, 0, 0};
-static uint8_t flagForButtonHold[NO_OF_BUTTONS] = {0, 0, 0};
+static uint8_t  flagForButtonHold[NO_OF_BUTTONS] = {0, 0, 0};
 static uint16_t counterForButtonHold[NO_OF_BUTTONS] = {0, 0, 0};
-\end{lstlisting}
 
-\begin{lstlisting}[language=C, caption={Hàm xử lý phím trong file input reading.c}]
+uint16_t button_pins[3] = {MODE_Pin, SET_Pin, SAVE_Pin};
+GPIO_TypeDef* button_ports[3] = {MODE_GPIO_Port, SET_GPIO_Port, SAVE_GPIO_Port};
+
 void button_reading(void) {
     for (int i = 0; i < NO_OF_BUTTONS; i++) {
         debounceButtonBuffer3[i] = debounceButtonBuffer2[i];
         debounceButtonBuffer2[i] = debounceButtonBuffer1[i];
-
-
         debounceButtonBuffer1[i] = HAL_GPIO_ReadPin(button_ports[i], button_pins[i]);
 
-        if (debounceButtonBuffer1[i] == debounceButtonBuffer2[i] && debounceButtonBuffer3[i] == debounceButtonBuffer2[i])
+        if (debounceButtonBuffer1[i] == debounceButtonBuffer2[i] &&
+            debounceButtonBuffer3[i] == debounceButtonBuffer2[i])
             buttonBuffer[i] = debounceButtonBuffer1[i];
 
         if (buttonBuffer[i] == BUTTON_IS_PRESSED) {
@@ -72,19 +79,66 @@ void button_reading(void) {
         }
     }
 }
-unsigned char is_button_pressed(uint8_t index){
-    if(index >= NO_OF_BUTTONS) return 0;
+
+unsigned char is_button_pressed(uint8_t index) {
+    if (index >= NO_OF_BUTTONS) return 0;
     return (buttonBuffer[index] == BUTTON_IS_PRESSED);
 }
 
-unsigned char is_button_pressed_1s(unsigned char index){
-    if(index >= NO_OF_BUTTONS) return 0xff;
+unsigned char is_button_pressed_1s(unsigned char index) {
+    if (index >= NO_OF_BUTTONS) return 0xff;
     return (flagForButtonPress1s[index] == 1);
 }
 
-unsigned char is_button_held(unsigned char index) {
+unsigned char is_button_hold(unsigned char index) {
     if (index >= NO_OF_BUTTONS) return 0;
     return (flagForButtonHold[index] == 1);
+}
+\end{lstlisting}
+
+\textbf{Chuyển đổi chế độ khi nhấn nút 1 (\texttt{UpdateMode()} trong \texttt{input\_processing.c})}
+
+Hàm \texttt{UpdateMode()} dùng trạng thái \texttt{buttonState[0]} để bắt sườn nhấn duy nhất mỗi lần bấm nút \texttt{MODE}, tăng biến \texttt{mode} vòng từ $1 \rightarrow 4$, tắt toàn bộ đèn giao thông và nạp giá trị tạm cho chế độ mới:
+
+\begin{lstlisting}[language=C, caption={Hàm UpdateMode chuyển chế độ khi nhấn Button 1 trong input\_processing.c}, label={lst:lab3_ex5_mode}]
+void UpdateMode() {
+    switch (buttonState[0]) {
+        case BUTTON_RELEASED:
+            if (is_button_pressed(0)) {
+                buttonState[0] = BUTTON_PRESSED;
+                mode++;
+                if (mode > 4) {
+                    mode = 1;
+                    resetCountValue();
+                }
+
+                HAL_GPIO_WritePin(R0_GPIO_Port, R0_Pin, GPIO_PIN_RESET);
+                HAL_GPIO_WritePin(Y0_GPIO_Port, Y0_Pin, GPIO_PIN_RESET);
+                HAL_GPIO_WritePin(G0_GPIO_Port, G0_Pin, GPIO_PIN_RESET);
+                HAL_GPIO_WritePin(R1_GPIO_Port, R1_Pin, GPIO_PIN_RESET);
+                HAL_GPIO_WritePin(Y1_GPIO_Port, Y1_Pin, GPIO_PIN_RESET);
+                HAL_GPIO_WritePin(G1_GPIO_Port, G1_Pin, GPIO_PIN_RESET);
+
+                if (mode == 2) {
+                    red_temp = red_value;
+                    setTimer(1, 250);
+                } else if (mode == 3) {
+                    yellow_temp = yellow_value;
+                    setTimer(1, 250);
+                } else if (mode == 4) {
+                    green_temp = green_value;
+                    setTimer(1, 250);
+                }
+            }
+            break;
+        case BUTTON_PRESSED:
+            if (!is_button_pressed(0)) {
+                buttonState[0] = BUTTON_RELEASED;
+            }
+            break;
+        default:
+            break;
+    }
 }
 \end{lstlisting}
 

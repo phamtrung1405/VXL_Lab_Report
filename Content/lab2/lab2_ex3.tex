@@ -2,87 +2,66 @@
 
 \textbf{Mục tiêu \& Yêu cầu:}
 \begin{itemize}
-    \item Hiện thực hàm \texttt{update7SEG(int index)} để quét và hiển thị giá trị từ mảng \texttt{led\_buffer[4]} lên 4 LED 7 đoạn tương ứng.
-    \item Hàm nhận tham số \texttt{index} từ $0$ đến $3$, tương ứng với vị trí của 4 LED 7 đoạn.
-    \item Gọi hàm \texttt{update7SEG(index\_led++)} bên trong hàm ngắt Timer Callback (\texttt{HAL\_TIM\_PeriodElapsedCallback}) và cập nhật biến \texttt{index\_led} quay vòng trong khoảng từ $0$ đến $3$.
+    \item Hiện thực hàm \texttt{update7SEG(int index)} để xuất giá trị từ mảng \texttt{led\_buffer[4]} ra LED 7 đoạn tại vị trí \texttt{index} (từ $0$ đến $3$), đồng thời cập nhật biến \texttt{index\_led} quay vòng cho lần quét kế tiếp.
+    \item Trong hàm ngắt \texttt{HAL\_TIM\_PeriodElapsedCallback} (chu kỳ $500\text{ ms}$ với \texttt{TIM2}: \texttt{Prescaler = 7999}, \texttt{Period = 499}), tắt đồng thời 4 chân chọn LED \texttt{PA6}--\texttt{PA9}, đảo trạng thái đèn \texttt{DOT} (\texttt{PA4}) và gọi \texttt{update7SEG(index\_led)}.
 \end{itemize}
 
 \vspace{0.3cm}
 
 \textbf{Report 1: Mã nguồn của hàm \texttt{update7SEG}}
 
-Đoạn mã hiện thực hàm \texttt{update7SEG(int index)} sử dụng câu lệnh \texttt{switch-case} để hiển thị từng LED 7 đoạn:
+Đoạn mã hiện thực hàm \texttt{update7SEG(int index)} dùng cấu trúc \texttt{switch-case}:
 
 \begin{lstlisting}[language=C, caption={Hàm update7SEG hiển thị dữ liệu từ led\_buffer}, label={lst:lab2_ex3_update7seg}]
-/* USER CODE BEGIN 4 */
 const int MAX_LED = 4;
 int index_led = 0;
-int led_buffer [4] = {1, 2, 3, 4};
-void update7SEG (int index){
-    switch (index){
-    case 0:
-        HAL_GPIO_WritePin(GPIOA, EN1_Pin, GPIO_PIN_SET);
-        HAL_GPIO_WritePin(GPIOA, EN2_Pin, GPIO_PIN_SET);
-        HAL_GPIO_WritePin(GPIOA, EN3_Pin, GPIO_PIN_SET);
-        display7SEG(led_buffer[0]);
-        HAL_GPIO_WritePin(GPIOA, EN0_Pin, GPIO_PIN_RESET);
-        break ;
-    case 1:
-        HAL_GPIO_WritePin(GPIOA, EN0_Pin, GPIO_PIN_SET);
-        HAL_GPIO_WritePin(GPIOA, EN2_Pin, GPIO_PIN_SET);
-        HAL_GPIO_WritePin(GPIOA, EN3_Pin, GPIO_PIN_SET);
-        display7SEG(led_buffer[1]);
-        HAL_GPIO_WritePin(GPIOA, EN1_Pin, GPIO_PIN_RESET);
-        break ;
-    case 2:
-        HAL_GPIO_WritePin(GPIOA, EN0_Pin, GPIO_PIN_SET);
-        HAL_GPIO_WritePin(GPIOA, EN1_Pin, GPIO_PIN_SET);
-        HAL_GPIO_WritePin(GPIOA, EN3_Pin, GPIO_PIN_SET);
-        display7SEG(led_buffer[2]);
-        HAL_GPIO_WritePin(GPIOA, EN2_Pin, GPIO_PIN_RESET);
-        break ;
-    case 3:
-        HAL_GPIO_WritePin(GPIOA, EN0_Pin, GPIO_PIN_SET);
-        HAL_GPIO_WritePin(GPIOA, EN1_Pin, GPIO_PIN_SET);
-        HAL_GPIO_WritePin(GPIOA, EN2_Pin, GPIO_PIN_SET);
-        display7SEG(led_buffer[3]);
-        HAL_GPIO_WritePin(GPIOA, EN3_Pin, GPIO_PIN_RESET);
-        break ;
-    default :
-        break ;
+int led_buffer[4] = {1, 2, 3, 4};
+
+void update7SEG(int index) {
+    switch (index) {
+        case 0:
+            // Display the first 7SEG with led_buffer[0]
+            display7SEG(led_buffer[0]);
+            HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET);
+            index_led = 1;
+            break;
+        case 1:
+            // Display the second 7SEG with led_buffer[1]
+            display7SEG(led_buffer[1]);
+            HAL_GPIO_WritePin(GPIOA, GPIO_PIN_7, GPIO_PIN_RESET);
+            index_led = 2;
+            break;
+        case 2:
+            // Display the third 7SEG with led_buffer[2]
+            display7SEG(led_buffer[2]);
+            HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
+            index_led = 3;
+            break;
+        case 3:
+            // Display the fourth 7SEG with led_buffer[3]
+            display7SEG(led_buffer[3]);
+            HAL_GPIO_WritePin(GPIOA, GPIO_PIN_9, GPIO_PIN_RESET);
+            index_led = 0;
+            break;
+        default:
+            break;
     }
 }
 \end{lstlisting}
 
 \vspace{0.3cm}
 
-\textbf{Report 2: Mã nguồn trong hàm ngắt Timer Callback}
+\textbf{Report 2: Mã nguồn trong hàm ngắt Timer}
 
-Mã nguồn xử lý gọi hàm \texttt{update7SEG} và tự động cập nhật \texttt{index\_led} trong hàm ngắt Timer:
+Đoạn mã gọi hàm \texttt{update7SEG(index\_led)} trong \texttt{HAL\_TIM\_PeriodElapsedCallback}:
 
-\begin{lstlisting}[language=C, caption={Xử lý quét LED 7 đoạn trong hàm ngắt Timer Callback}, label={lst:lab2_ex3_callback}]
-int counter = 50;
-int counter1 = 100;
-
-void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
-{
-    if (htim->Instance == TIM2)
-    {
-        counter--;
-        counter1--;
-
-        if (counter1 <= 0)
-        {
-            counter1 = 100;
-            HAL_GPIO_TogglePin ( DOT_GPIO_Port , DOT_Pin );
-        }
-
-        if (counter <= 0)
-        {
-            counter = 50;
-            update7SEG(index_led ++);
-            if (index_led > MAX_LED - 1) index_led = 0;
-        }
+\begin{lstlisting}[language=C, caption={Xử lý quét LED 7 đoạn trong hàm ngắt Timer}, label={lst:lab2_ex3_callback}]
+/* USER CODE BEGIN 4 */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
+    if (htim->Instance == TIM2) {
+        HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_4);
+        HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6|GPIO_PIN_7|GPIO_PIN_8|GPIO_PIN_9, GPIO_PIN_SET);
+        update7SEG(index_led);
     }
 }
 /* USER CODE END 4 */

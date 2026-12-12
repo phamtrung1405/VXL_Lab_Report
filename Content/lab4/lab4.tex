@@ -1,42 +1,42 @@
 \subsection{Mục tiêu bài thí nghiệm}
 
-Bài thí nghiệm tập trung vào việc thiết kế, hiện thực và kiểm chứng mô hình bộ lập lịch hợp tác trên nền tảng vi điều khiển STM32F103C6 nhằm giải quyết bài toán định thời và điều phối đa tác vụ trong các hệ thống nhúng thời gian thực. Cụ thể, các mục tiêu cốt lõi cần đạt được bao gồm:
+Bài thí nghiệm xây dựng và kiểm chứng bộ lập lịch hợp tác trên vi điều khiển STM32F103C6 nhằm giải quyết bài toán định thời và điều phối đa tác vụ. Các mục tiêu chính gồm:
 
 \begin{itemize}
-    \item \textbf{Khắc phục hạn chế của kiến trúc Super Loop:} Thay thế phương pháp dùng hàm trễ tuần tự truyền thống bằng cơ chế lập lịch dựa trên một ngắt định thời duy nhất kết hợp với con trỏ hàm, giúp hệ thống thực thi đồng thời nhiều tác vụ định kỳ và tác vụ chạy một lần với độ chính xác cao.
+    \item \textbf{Khắc phục hạn chế của kiến trúc Super Loop:} Thay thế cách dùng hàm trễ tuần tự bằng cơ chế lập lịch dựa trên một ngắt định thời duy nhất kết hợp con trỏ hàm, giúp thực thi đồng thời nhiều tác vụ định kỳ và tác vụ chạy một lần.
     
-    \item \textbf{Xây dựng giao diện lập trình bộ lập lịch chuẩn hóa:} Thiết kế và hiện thực đầy đủ bộ hàm quản lý tác vụ gồm \texttt{SCH\_Init()}, \texttt{SCH\_Add\_Task()}, \texttt{SCH\_Update()}, \texttt{SCH\_Dispatch\_Tasks()} và \texttt{SCH\_Delete\_Task()}. Đảm bảo tách biệt rõ ràng giữa khâu cập nhật bộ đếm thời gian trong trình phục vụ ngắt và khâu gọi thực thi tác vụ trong vòng lặp chính.
+    \item \textbf{Xây dựng tập hàm quản lý tác vụ:} Hiện thực đầy đủ các hàm \texttt{SCH\_Init()}, \texttt{SCH\_Add\_Task()}, \texttt{SCH\_Update()}, \texttt{SCH\_Dispatch\_Tasks()} và \texttt{SCH\_Delete\_Task()}, tách bạch giữa việc cập nhật bộ đếm trong ngắt và thực thi tác vụ ở vòng lặp chính.
     
-    \item \textbf{Tối ưu hóa hiệu năng xử lý ngắt:} Tổ chức cấu trúc dữ liệu hàng đợi tác vụ hợp lý để giảm thiểu thời gian thực thi của hàm \texttt{SCH\_Update()} bên trong ngắt Timer, qua đó hạn chế tối đa độ trễ ngắt và hiện tượng trôi nhịp.
+    \item \textbf{Tối ưu hóa hàm cập nhật trong ngắt:} Tổ chức hàng đợi trễ tương đối để đưa độ phức tạp của \texttt{SCH\_Update()} về $O(1)$, giảm thời gian chiếm dụng ngắt Timer và hạn chế trôi nhịp.
     
-    \item \textbf{Kiểm chứng và mô phỏng thực tế:} Tích hợp bộ lập lịch vào hệ thống với chu kỳ ngắt Timer $10\text{ ms}$, triển khai chạy thử nghiệm đồng thời $5$ tác vụ định kỳ với các chu kỳ $0.5\text{ s}$, $1.0\text{ s}$, $1.5\text{ s}$, $2.0\text{ s}$ và $2.5\text{ s}$, đồng thời quan sát và đánh giá kết quả trực quan thông qua phần mềm mô phỏng Proteus.
+    \item \textbf{Kiểm chứng trên mô phỏng Proteus:} Chạy thử nghiệm đồng thời $5$ tác vụ định kỳ với chu kỳ $0.5\text{ s}$, $1.0\text{ s}$, $1.5\text{ s}$, $2.0\text{ s}$ và $2.5\text{ s}$ trên nền nhịp ngắt $10\text{ ms}$, quan sát tín hiệu LED và mốc thời gian xuất qua UART.
 \end{itemize}
 
 \subsection{Cơ sở lý thuyết và kiến trúc hệ thống}
 
 \subsubsection{Hạn chế của kiến trúc Super Loop và giải pháp bộ lập lịch hợp tác}
-Trong các hệ thống nhúng cơ bản, kiến trúc vòng lặp vô tận kết hợp hàm tạo trễ truyền thống thường được sử dụng do cấu trúc đơn giản và ít tiêu tốn bộ nhớ. Tuy nhiên, phương pháp này bộc lộ nhiều nhược điểm khi hệ thống cần quản lý đồng thời nhiều tác vụ với các chu kỳ thời gian khác nhau. Thời gian thực thi của một tác vụ có thể biến thiên do các yếu tố ngoại vi hoặc mức độ tối ưu hóa của trình biên dịch, dẫn đến sai số tích lũy và làm trôi mốc thời gian của toàn bộ các tác vụ còn lại.
+Trong các chương trình nhúng đơn giản, mô hình Super Loop kết hợp hàm trễ dễ cài đặt và ít tốn bộ nhớ. Tuy nhiên, khi hệ thống có nhiều tác vụ chạy ở các chu kỳ khác nhau, thời gian xử lý thực tế của từng hàm có thể thay đổi theo ngoại vi hoặc mức tối ưu của trình biên dịch, gây ra sai số tích lũy và làm lệch mốc thời gian của các tác vụ còn lại.
 
-Bộ lập lịch hợp tác khắc phục nhược điểm này bằng cách sử dụng một ngắt định thời phần cứng duy nhất làm chuẩn thời gian chung cho toàn hệ thống. Thay vì gọi hàm trực tiếp tại những thời điểm cứng nhắc, bộ lập lịch quản lý danh sách các tác vụ thông qua con trỏ hàm, cho phép kích hoạt cả tác vụ định kỳ lẫn tác vụ chạy một lần một cách chính xác. Khi đến hạn, tác vụ được đưa vào trạng thái sẵn sàng và lần lượt chiếm quyền xử lý cho đến khi hoàn tất trước khi nhường lại CPU cho tác vụ tiếp theo.
+Bộ lập lịch hợp tác giải quyết vấn đề này bằng một ngắt Timer phần cứng duy nhất làm chuẩn thời gian chung. Các tác vụ được lưu trữ qua con trỏ hàm, cho phép lên lịch cả tác vụ định kỳ lẫn tác vụ chạy một lần. Khi đến hạn, tác vụ được chuyển sang trạng thái sẵn sàng và chạy lần lượt đến khi hoàn tất rồi mới nhường CPU cho tác vụ kế tiếp.
 
 \subsubsection{Nguyên lý tách biệt giữa cập nhật thời gian và thực thi tác vụ}
-Để đảm bảo độ tin cậy và tránh làm treo ngắt phần cứng, hoạt động của bộ lập lịch được chia thành hai giai đoạn độc lập:
+Để tránh giữ CPU quá lâu trong ngắt phần cứng, hoạt động của bộ lập lịch chia làm hai phần độc lập:
 
 \begin{itemize}
-    \item \textbf{Giai đoạn cập nhật trong trình phục vụ ngắt:} Hàm \texttt{SCH\_Update()} được gọi định kỳ mỗi khi bộ định thời tràn. Hàm này chỉ thực hiện các phép tính toán thời gian ngắn gọn và chuyển các tác vụ đến hạn vào hàng đợi sẵn sàng, tuyệt đối không gọi trực tiếp nội dung tác vụ bên trong ngắt.
+    \item \textbf{Cập nhật thời gian trong ngắt:} Hàm \texttt{SCH\_Update()} chạy mỗi khi Timer tràn, chỉ giảm bộ đếm thời gian và chuyển tác vụ đến hạn sang hàng đợi sẵn sàng, không gọi trực tiếp thân hàm tác vụ trong ngắt.
     
-    \item \textbf{Giai đoạn điều phối trong vòng lặp chính:} Hàm \texttt{SCH\_Dispatch\_Tasks()} chạy liên tục trong vòng lặp vô tận của chương trình chính, lấy từng tác vụ từ hàng đợi sẵn sàng để thực thi. Nhờ cơ chế tách biệt này, nếu một tác vụ tốn nhiều thời gian xử lý, các nhịp ngắt định thời tiếp theo vẫn được ghi nhận đầy đủ mà không bị bỏ lỡ.
+    \item \textbf{Điều phối trong vòng lặp chính:} Hàm \texttt{SCH\_Dispatch\_Tasks()} chạy trong \texttt{while(1)}, lần lượt lấy tác vụ từ hàng đợi sẵn sàng để thực thi. Nhờ đó, dù một tác vụ xử lý lâu hơn một nhịp ngắt, các nhịp Timer kế tiếp vẫn được ghi nhận đầy đủ.
 \end{itemize}
 
 \subsubsection{Tối ưu hóa độ phức tạp thuật toán với hàng đợi trễ tương đối}
-Nếu lưu trữ các tác vụ trong một mảng thông thường và duyệt qua toàn bộ phần tử ở mỗi chu kỳ ngắt, hàm \texttt{SCH\_Update()} sẽ có độ phức tạp tuyến tính $O(n)$, gây tăng thời gian chiếm dụng ngắt khi số lượng tác vụ lớn. Để đưa độ phức tạp cập nhật về $O(1)$, hệ thống sử dụng cấu trúc hàng đợi trễ tương đối kết hợp với hàng đợi sẵn sàng:
+Nếu lưu tác vụ trong mảng thường và duyệt toàn bộ ở mỗi nhịp ngắt, hàm \texttt{SCH\_Update()} sẽ có độ phức tạp $O(n)$. Để đạt độ phức tạp $O(1)$ khi cập nhật, chương trình kết hợp danh sách chờ trễ tương đối và hàng đợi vòng sẵn sàng:
 
 \begin{itemize}
-    \item \textbf{Cơ chế lưu trữ thời gian trễ tương đối:} Các tác vụ đang chờ được sắp xếp tăng dần theo thời điểm kích hoạt thông qua trường liên kết \texttt{Next}. Giá trị \texttt{Delay} của tác vụ đứng đầu danh sách (\texttt{listHead}) biểu thị số nhịp còn lại tính từ thời điểm hiện tại. Giá trị \texttt{Delay} của mỗi tác vụ phía sau chỉ lưu khoảng chênh lệch thời gian so với tác vụ đứng ngay trước nó.
+    \item \textbf{Lưu trữ độ trễ tương đối:} Các tác vụ đang chờ được nối theo thứ tự thời điểm đến hạn qua chỉ số \texttt{Next}. Trường \texttt{Delay} của tác vụ đầu danh sách (\texttt{listHead}) là số nhịp còn lại tính từ hiện tại; trường \texttt{Delay} của mỗi tác vụ sau chỉ lưu phần chênh lệch so với tác vụ đứng ngay trước nó.
     
-    \item \textbf{Cập nhật tức thời trong ngắt:} Tại mỗi nhịp ngắt định thời, hàm \texttt{SCH\_Update()} chỉ cần giảm giá trị \texttt{Delay} của duy nhất phần tử đầu danh sách \texttt{listHead}. Khi giá trị này về $0$, tác vụ đầu danh sách cùng các tác vụ liền kề có độ trễ tương đối bằng $0$ được chuyển sang hàng đợi vòng sẵn sàng.
+    \item \textbf{Cập nhật nhanh trong ngắt:} Mỗi nhịp ngắt, \texttt{SCH\_Update()} chỉ giảm \texttt{Delay} của duy nhất phần tử \texttt{listHead}. Khi giá trị này về $0$, tác vụ đầu danh sách cùng các tác vụ liền kề có \texttt{Delay == 0} được đẩy sang hàng đợi vòng \texttt{readyQueue}.
     
-    \item \textbf{Đảm bảo an toàn dữ liệu và bù trễ:} Các thao tác thêm, xóa hoặc tái lập lịch tác vụ đều được bảo vệ bằng cơ chế khóa ngắt cục bộ thông qua thanh ghi \texttt{PRIMASK} nhằm tránh xung đột dữ liệu giữa vòng lặp chính và trình phục vụ ngắt. Ngoài ra, hệ thống ghi nhận mốc thời gian đến hạn \texttt{DueTick} để tính toán thời gian trễ thực thi và tự động bù trừ khi đưa tác vụ định kỳ quay lại danh sách chờ, giúp triệt tiêu hiện tượng trôi nhịp dài hạn.
+    \item \textbf{Bảo vệ dữ liệu và bù trễ:} Các thao tác thêm, xóa và tái lập lịch nằm trong đoạn găng khóa ngắt cục bộ bằng thanh ghi \texttt{PRIMASK} để tránh xung đột dữ liệu giữa vòng lặp chính và ngắt. Ngoài ra, mốc \texttt{DueTick} được lưu lại để tính độ trễ thực thi và tự động trừ bù khi đưa tác vụ định kỳ quay lại danh sách chờ, tránh trôi nhịp về lâu dài.
 \end{itemize}
 
 \subsection{Thiết kế và hiện thực phần mềm}
@@ -47,7 +47,7 @@ Hệ thống được xây dựng trên vi điều khiển STM32F103C6 sử dụ
 f_{\text{ngắt}} = \frac{8 \times 10^6}{(7999 + 1) \times (9 + 1)} = 100\text{ Hz} \Rightarrow T_{\text{tick}} = 10\text{ ms}
 \end{equation}
 
-Ngoài ra, ngoại vi USART2 được thiết lập ở tốc độ truyền $115200\text{ bps}$ để xuất thông tin mốc thời gian phục vụ quá trình kiểm chứng, cùng các chân GPIO từ \texttt{LED0} đến \texttt{LED4} xuất tín hiệu trực quan. Hàm phục vụ ngắt định thời trong tệp \texttt{timer.c} gọi đồng thời bộ cập nhật lập lịch và bộ đếm thời gian hệ thống:
+Ngoài ra, ngoại vi \texttt{USART2} (\texttt{PA2}, \texttt{PA3}) được thiết lập ở tốc độ truyền $115200\text{ bps}$ để in mốc thời gian ra Virtual Terminal, cùng 5 chân GPIO \texttt{PA4}--\texttt{PA8} tương ứng \texttt{LED0}--\texttt{LED4} để quan sát trực quan. Hàm phục vụ ngắt định thời trong \texttt{timer.c} gọi đồng thời bộ cập nhật lập lịch và bộ đếm thời gian hệ thống:
 
 \begin{lstlisting}[language=C, caption={Hàm xử lý ngắt định thời TIM2 trong tệp timer.c}]
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
@@ -194,33 +194,32 @@ void SCH_Dispatch_Tasks(void) {
 \end{itemize}
 
 \subsubsection{Kết quả mô phỏng và phân tích}
-Kết quả chạy mô phỏng mạch trên Proteus cùng dữ liệu thời gian thực thu được trên cửa sổ giao tiếp nối tiếp được thể hiện ở Hình 4.4.2.
+Kết quả mô phỏng trên Proteus cùng nhật ký mốc thời gian trên Virtual Terminal được thể hiện ở Hình~\ref{fig:lab4_sim}.
 
-\begin{center}
-    \includegraphics[width=11cm]{Picture/lab4.jpg}\\[0.2cm]
-    {\small \textit{Hình 4.4.2: Kết quả mô phỏng bộ lập lịch hợp tác và mốc thời gian thực thi của 5 tác vụ trên Proteus}}
-\end{center}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=11.5cm]{Picture/lab4.jpg}
+    \caption{Kết quả mô phỏng bộ lập lịch hợp tác và mốc thời gian thực thi của 5 tác vụ trên Proteus}
+    \label{fig:lab4_sim}
+\end{figure}
 
-\vspace{0.3cm}
-
-Qua quan sát tín hiệu đèn và chuỗi thông tin xuất ra từ cửa sổ giao tiếp nối tiếp trong khoảng thời gian từ $3500\text{ ms}$ đến $6500\text{ ms}$, hệ thống hoạt động ổn định và tuân thủ đúng các quy luật định thời:
+Quan sát tín hiệu đèn và chuỗi thông tin xuất ra trên Virtual Terminal trong khoảng từ $3500\text{ ms}$ đến $6500\text{ ms}$ cho thấy hệ thống hoạt động ổn định và tuân thủ đúng chu kỳ đã đăng ký:
 \begin{itemize}
-    \item \textbf{Độ chính xác chu kỳ kích hoạt:} Các tác vụ được kích hoạt đúng theo bội số chu kỳ đã đăng ký. Cụ thể, \texttt{LED0} kích hoạt đều đặn tại các mốc $3500\text{ ms}$, $4000\text{ ms}$, $4500\text{ ms}$, $5000\text{ ms}$, $5500\text{ ms}$, $6000\text{ ms}$ và $6500\text{ ms}$; \texttt{LED1} kích hoạt tại các mốc $4000\text{ ms}$, $5000\text{ ms}$, $6000\text{ ms}$; \texttt{LED2} kích hoạt tại $4500\text{ ms}$ và $6000\text{ ms}$; \texttt{LED3} kích hoạt tại $4000\text{ ms}$ và $6000\text{ ms}$; \texttt{LED4} kích hoạt tại mốc $5000\text{ ms}$.
+    \item \textbf{Độ chính xác chu kỳ kích hoạt:} \texttt{LED0} kích hoạt tại các mốc $3500\text{ ms}$, $4000\text{ ms}$, $4500\text{ ms}$, $5000\text{ ms}$, $5500\text{ ms}$, $6000\text{ ms}$ và $6500\text{ ms}$; \texttt{LED1} tại $4000\text{ ms}$, $5000\text{ ms}$, $6000\text{ ms}$; \texttt{LED2} tại $4500\text{ ms}$ và $6000\text{ ms}$; \texttt{LED3} tại $4000\text{ ms}$ và $6000\text{ ms}$; \texttt{LED4} tại mốc $5000\text{ ms}$.
     
-    \item \textbf{Hiện tượng trễ tuần tự tại các mốc trùng nhau:} Tại các thời điểm có nhiều tác vụ cùng đến hạn (như mốc $4000\text{ ms}$ có $3$ tác vụ hoặc mốc $6000\text{ ms}$ có $4$ tác vụ), các tác vụ được thực thi lần lượt với độ lệch từ $10\text{ ms}$ đến $30\text{ ms}$. Hiện tượng này phản ánh đúng bản chất đơn nhiệm không chiếm quyền của bộ lập lịch hợp tác: tác vụ đứng sau trong hàng đợi sẵn sàng phải chờ tác vụ trước hoàn tất quá trình truyền chuỗi ký tự qua giao tiếp nối tiếp mới được cấp quyền xử lý.
+    \item \textbf{Độ trễ tuần tự tại các mốc trùng nhau:} Khi nhiều tác vụ đến hạn cùng lúc (như mốc $4000\text{ ms}$ có $3$ tác vụ chạy tại $4000\text{ ms}$, $4010\text{ ms}$, $4030\text{ ms}$, hay mốc $6000\text{ ms}$ có $4$ tác vụ chạy tại $6000\text{ ms}$, $6010\text{ ms}$, $6030\text{ ms}$, $6050\text{ ms}$), các tác vụ xếp hàng thực thi lần lượt với độ lệch từ $10\text{ ms}$ đến $50\text{ ms}$. Điều này phản ánh đúng bản chất không chiếm quyền của bộ lập lịch hợp tác: tác vụ sau phải đợi tác vụ trước truyền xong chuỗi UART mới được thực thi.
     
-    \item \textbf{Hiệu quả của cơ chế bù trễ:} Dù phát sinh độ trễ cục bộ tại các mốc trùng lặp, các lần kích hoạt tiếp theo của từng tác vụ vẫn quay về đúng mốc thời gian chuẩn (ví dụ sau mốc trùng $6000\text{ ms}$, tác vụ \texttt{LED0} vẫn kích hoạt chính xác tại $6500\text{ ms}$), chứng tỏ thuật toán bù trừ thời gian thực thi hoạt động hiệu quả và không gây sai số tích lũy.
+    \item \textbf{Hiệu quả của cơ chế bù trễ:} Dù phát sinh trễ cục bộ tại các mốc trùng nhau, lần kích hoạt kế tiếp của từng tác vụ vẫn quay về đúng mốc chuẩn (chẳng hạn sau mốc trùng $6000\text{ ms}$ với độ trễ $50\text{ ms}$, \texttt{LED0} vẫn kích hoạt đúng tại $6500\text{ ms}$), cho thấy thuật toán bù trừ \texttt{period - elapsed} triệt tiêu hiệu quả sai số tích lũy.
 \end{itemize}
 
 \subsection{Nhận xét và kết luận}
 
 \subsubsection{Đánh giá kết quả đạt được}
-Bài thí nghiệm đã hoàn thành đầy đủ các yêu cầu kỹ thuật đề ra:
 \begin{itemize}
-    \item Xây dựng thành công bộ lập lịch hợp tác hoạt động ổn định trên vi điều khiển STM32F103C6 với nhịp ngắt cơ sở $10\text{ ms}$.
-    \item Tối ưu hóa thành công hàm cập nhật trong ngắt \texttt{SCH\_Update()} về độ phức tạp $O(1)$ thông qua cấu trúc hàng đợi trễ tương đối kết hợp hàng đợi sẵn sàng, đảm bảo thời gian xử lý ngắt ngắn và ổn định.
-    \item Điều phối chính xác đồng thời $5$ tác vụ định kỳ với các chu kỳ khác nhau, bảo toàn tính toàn vẹn dữ liệu giữa ngắt và vòng lặp chính nhờ cơ chế khóa ngắt cục bộ.
+    \item Xây dựng thành công bộ lập lịch hợp tác chạy ổn định trên STM32F103C6 với nhịp ngắt \texttt{TIM2} $10\text{ ms}$.
+    \item Tối ưu hàm \texttt{SCH\_Update()} về độ phức tạp $O(1)$ nhờ hàng đợi trễ tương đối kết hợp hàng đợi vòng sẵn sàng, giữ thời gian xử lý ngắt ngắn.
+    \item Điều phối đồng thời $5$ tác vụ định kỳ với các chu kỳ khác nhau, đảm bảo an toàn dữ liệu giữa ngắt và vòng lặp chính qua cơ chế khóa ngắt cục bộ.
 \end{itemize}
 
 \subsubsection{Hạn chế và hướng phát triển}
-Do đặc trưng của cơ chế lập lịch hợp tác là không chiếm quyền, một tác vụ đang thực thi không thể bị ngắt ngang bởi tác vụ khác có độ ưu tiên cao hơn, dẫn đến độ trễ phản hồi khi nhiều tác vụ trùng mốc kích hoạt hoặc khi có tác vụ tốn nhiều thời gian xử lý. Trong các hệ thống thực tế đòi hỏi tính thời gian thực nghiêm ngặt hơn, kiến trúc này có thể được mở rộng bằng cách chia nhỏ các tác vụ nặng thành nhiều trạng thái ngắn, bổ sung chế độ tiết kiệm năng lượng cho vi điều khiển khi hàng đợi sẵn sàng trống, hoặc nâng cấp lên mô hình lập lịch chiếm quyền.
+Do đặc điểm không chiếm quyền của lập lịch hợp tác, một tác vụ đang chạy không bị ngắt ngang bởi tác vụ khác nên sẽ gây trễ phản hồi khi nhiều tác vụ trùng mốc hoặc có tác vụ xử lý dài. Với các bài toán yêu cầu đáp ứng thời gian thực chặt hơn, có thể chia nhỏ tác vụ nặng thành nhiều trạng thái ngắn, bổ sung chế độ ngủ (\texttt{\_\_WFI()}) khi hàng đợi sẵn sàng trống, hoặc chuyển sang kiến trúc lập lịch chiếm quyền.

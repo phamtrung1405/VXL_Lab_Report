@@ -2,44 +2,43 @@
 
 \textbf{Mục tiêu \& Yêu cầu:}
 \begin{itemize}
-    \item Giảm thiểu độ phức tạp bên trong hàm phục vụ ngắt Timer (\texttt{HAL\_TIM\_PeriodElapsedCallback}) để tránh lỗi ngắt lồng nhau gây treo hệ thống.
-    \item Hiện thực hệ thống timer phần mềm (Software Timer) đếm lùi sau mỗi lần ngắt Timer xảy ra định kỳ mỗi $10\,\text{ms}$.
-    \item Sử dụng timer phần mềm này để thay thế và loại bỏ hàm trễ đồng bộ chặn luồng \texttt{HAL\_Delay()} trong hàm \texttt{main()}.
+    \item Giảm tải cho hàm phục vụ ngắt \texttt{HAL\_TIM\_PeriodElapsedCallback}, tránh giữ CPU quá lâu trong ngắt.
+    \item Cấu hình \texttt{TIM2} với \texttt{Prescaler = 7999}, \texttt{Period = 9} để tạo ngắt định kỳ $10\text{ ms}$, làm nhịp cơ sở cho Software Timer.
+    \item Dùng Software Timer thay thế \texttt{HAL\_Delay()} để điều khiển chớp tắt \texttt{LED\_RED} (\texttt{PA5}) định kỳ mỗi $1000\text{ ms}$ trong vòng lặp \texttt{while(1)}.
 \end{itemize}
 
 \vspace{0.3cm}
 
 \textbf{Ý tưởng}
-
 \begin{itemize}
-    \item Khai báo các biến toàn cục quản lý timer phần mềm: \texttt{timer\_counter}, \texttt{timer\_flag} và \texttt{TIMER\_CYCLE} ($10\,\text{ms}$).
-    \item Hiện thực hàm \texttt{setTimer(int duration)} để nạp giá trị đếm bằng công thức: $\text{duration} / \text{TIMER\_CYCLE}$.
-    \item Hàm \texttt{timer\_run()} được gọi trong hàm ngắt: mỗi lần ngắt giảm \texttt{timer\_counter} đi $1$, khi về $0$ thì bật cờ \texttt{timer\_flag = 1}.
+    \item Khai báo các biến toàn cục: \texttt{timer\_counter}, \texttt{timer\_flag} và \texttt{TIMER\_CYCLE = 10} ($10\text{ ms}$).
+    \item Hàm \texttt{setTimer(int duration)} nạp số nhịp đếm bằng \texttt{duration / TIMER\_CYCLE} và xóa \texttt{timer\_flag = 0}.
+    \item Hàm \texttt{timer\_run()} chạy trong ngắt \texttt{TIM2}: mỗi $10\text{ ms}$ giảm \texttt{timer\_counter} đi $1$, khi về $0$ thì bật \texttt{timer\_flag = 1}.
 \end{itemize}
 
 \vspace{0.3cm}
 
 \textbf{Mã nguồn}
 
-\begin{lstlisting}[language=C, breaklines=true, caption={Hiện thực Software Timer và hàm ngắt Timer Callback}, label={lst:lab2_ex6_code}]
+\begin{lstlisting}[language=C, breaklines=true, caption={Hiện thực Software Timer và hàm ngắt Timer}, label={lst:lab2_ex6_code}]
 int timer_counter = 0;
 int timer_flag = 0;
 int TIMER_CYCLE = 10;
 
-void setTimer(int duration){
+void setTimer(int duration) {
     timer_counter = duration / TIMER_CYCLE;
     timer_flag = 0;
 }
 
-void timer_run(){
-    if (timer_counter > 0){
+void timer_run() {
+    if (timer_counter > 0) {
         timer_counter--;
         if (timer_counter == 0) timer_flag = 1;
     }
 }
 
-void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim){
-    if (htim->Instance == TIM2){
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
+    if (htim->Instance == TIM2) {
         timer_run();
         HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6|GPIO_PIN_7|GPIO_PIN_8|GPIO_PIN_9, GPIO_PIN_SET);
         update7SEG(index_led);
